@@ -1,4 +1,19 @@
+# RStudio / R environment files
 .Rproj.user
 .Rhistory
 .RData
 .Ruserdata
+
+# macOS system files
+.DS_Store
+
+# Large or raw data (prevent committing huge files)
+data/raw/*
+data/cleaned/*.rds
+results/*.rds
+
+# Cache and temporary folders
+.cache/
+.Rcheck/
+__pycache__/
+
