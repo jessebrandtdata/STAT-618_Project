@@ -53,4 +53,4 @@ Business <- map(19:22, \(year) {
 
 merged_df <- bind_rows(Home, Business)
 
-write_csv(merged_df, "data/clean/sba_disaster_loans_2019_2022.csv")
+write_csv(merged_df, "data/cleaned/sba_disaster_loans_2019_2022.csv")
