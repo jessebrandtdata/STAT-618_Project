@@ -21,6 +21,7 @@ library(tidyverse)
 
 #For now, using the smaller version of the dataset - we can switch to the large dataset for our actual analysis
 df <- read_delim("../data/raw/bank-additional.csv", delim = ";")
+#not sure if this will have the right path
 
 ```
 
@@ -51,7 +52,9 @@ pdays = 999 - is that actual number or is that for people who weren't called bef
 #counting unique values for context variables
 #may not be the actual number of groups - need to check dates
 
-map(list(df$emp.var.rate, df$cons.price.idx, df$cons.conf.idx, df$euribor3m, df $nr.employed), \(col)length(unique(col)))
+map(list(df$emp.var.rate, df$cons.price.idx, df$cons.conf.idx, df$euribor3m, df$nr.employed), \(col)length(unique(col)))
 
-
+#need IDs for each level - we will have to create them
+df |> group_by(emp.var.rate, cons.price.idx, cons.conf.idx, euribor3m, nr.employed) |>
+  summarize(n())
 ```
