@@ -5,10 +5,10 @@
 .Ruserdata
 
 # macOS system files
-.DS_Store
+*.DS_Store
 
 # Large or raw data (prevent committing huge files)
-data/raw/*
+#data/raw/*
 data/cleaned/*.rds
 results/*.rds
 
