@@ -1,0 +1,43 @@
+if (!require("pacman")) install.packages("pacman");
+
+pacman::p_load(tidyverse)
+
+full <- read_csv("data/cleaned/sba_loans_penultimate.csv")
+
+
+#Move this to file where we do imputation
+## Need to read vignette for imputing multilevel data
+## https://www.gerkovink.com/miceVignettes/Multi_level/Multi_level_data.html
+
+#
+# test_dataset <- full |> select(`Total Verified Loss`, `Total Approved Loan Amount`, 
+#                                year, loan_type, GDP, DisasterCount, Unemployment_rate, 
+#                                incidentType, tribalRequest) |>
+#   mutate(incidentType = as.factor(incidentType),
+#          loan_type = as.factor(loan_type))
+# 
+# cor(test_dataset |> select(where(is.numeric)))
+# 
+# corrr::correlate(test_dataset) |> ggplot2::autoplot()
+
+m = 10
+
+imputed_data <- mice::mice(full, m = m, method = "rf")
+
+# test_mice <- mice::mice(test_dataset, m = m, method = "rf")
+
+# save(test_mice, file = "data/cleaned/mice_model_m10.RData")
+# imputed_data <- mice::complete(test_mice, action = 1)
+
+
+#TODO: rename stuff
+#mouse.array <- array(NA, c(dim(test_dataset), m))
+
+#for (i in 1:m) mouse.array[,,i] <- as.matrix(complete(test_mice,i))
+
+## use the slides code - or use mice::with()!
+
+#load("data/cleaned/mice_model_m1.RData")
+
+
+
