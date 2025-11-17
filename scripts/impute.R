@@ -2,7 +2,7 @@ if (!require("pacman")) install.packages("pacman");
 
 pacman::p_load(tidyverse)
 
-full <- read_csv("data/cleaned/sba_loans_penultimate.csv")
+full <- read_csv("data/cleaned/full_disaster_dataset.csv")
 
 
 #Move this to file where we do imputation
@@ -28,7 +28,7 @@ imputed_data <- mice::mice(full, m = m, method = "rf")
 
 # test_mice <- mice::mice(test_dataset, m = m, method = "rf")
 
-# save(test_mice, file = "data/cleaned/mice_model_m10.RData")
+save(imputed_data, file = "data/cleaned/imputed_data_m10_rf.RData")
 # imputed_data <- mice::complete(test_mice, action = 1)
 
 
