@@ -20,6 +20,8 @@ full <- read_csv("data/cleaned/sba_loans_penultimate.csv")
 # 
 # corrr::correlate(test_dataset) |> ggplot2::autoplot()
 
+#TODO: get FMI to set m (must be after adding the recoverable missing data)
+
 m = 10
 
 imputed_data <- mice::mice(full, m = m, method = "rf")
