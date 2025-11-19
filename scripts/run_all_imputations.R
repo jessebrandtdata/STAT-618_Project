@@ -118,7 +118,7 @@ rubins_rules %>%
 
 
 
-#  | Research Question                                          | Insight from your model                                                                                 |
+#  | Research Question                                          | Insight from our model                                                                                 |
 #  | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 #  | **What factors determine federal disaster loan amounts?**  | Economic (Unemp), disaster, year, and loan type are key determinants.                                   |
 #  | **Do macroeconomic conditions (GDP, Unemp) matter?**       | GDP doesn’t, but Unemployment strongly predicts larger loans.                                           |
