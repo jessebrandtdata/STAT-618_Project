@@ -85,7 +85,7 @@ run_jags_on_imputation <- function(i, model_file = "sba_imputed_model.jags") {
 all_results <- map_dfr(1:m, run_jags_on_imputation)
 
 
-# 3. Apply Rubin’s Rules to combine results
+# Apply Rubin’s Rules to combine results
 
 rubins_rules <- all_results %>%
   group_by(parameter) %>%
