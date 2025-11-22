@@ -11,7 +11,7 @@ library(coda)
 library(dplyr)
 library(ggplot2)
 
-# Step 1: Load and prepare imputed data
+# Load and prepare imputed data
 
 load("imputed_data_m10_rf.RData")
 
@@ -23,7 +23,7 @@ if(!"biden_margin_2020" %in% names(completed_data)) {
     mutate(biden_margin_2020 = 0)
 }
 
-# Step 2: Clean and transform variables
+# Clean and transform variables
 
 sba_model <- completed_data %>%
   filter(!is.na(`Damaged Property State Code`)) %>%
@@ -51,7 +51,7 @@ sba_model <- completed_data %>%
 sba_model <- sba_model %>% filter(across(where(is.numeric), is.finite))
 
 
-# Step 3: Create JAGS data list
+# Create JAGS data list
 
 data_jags <- list(
   N = nrow(sba_model),
@@ -72,7 +72,7 @@ data_jags <- list(
 )
 
 
-# Step 4: Define JAGS model
+# Define JAGS model
 
 model_code <- "
 model {
@@ -127,7 +127,7 @@ writeLines(model_code, "sba_imputed_model_extended.jags")
 cat("Model file saved at:", getwd(), "/sba_imputed_model_extended.jags\n")
 
 
-# Step 5: Run JAGS
+# Run JAGS
 
 mod <- jags.model(
   file = "sba_imputed_model_extended.jags",
@@ -168,7 +168,7 @@ delta_summary <- data.frame(
   upper = apply(delta_samples, 2, quantile, probs = 0.975)
 )
 
-# Match disaster-type numeric IDs to actual names from your dataset
+# Match disaster-type numeric IDs to actual names from dataset
 disaster_labels <- levels(as.factor(sba_model$incidentType))
 delta_summary$label <- disaster_labels
 
