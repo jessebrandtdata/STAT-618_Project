@@ -23,7 +23,7 @@ full <- read_csv("data/cleaned/full_disaster_dataset.csv")
 #TODO: get FMI to set m (must be after adding the recoverable missing data)
 
 m = 10
-
+set.seed(1234)
 imputed_data <- mice::mice(full, m = m, method = "rf")
 
 # test_mice <- mice::mice(test_dataset, m = m, method = "rf")

@@ -31,10 +31,13 @@ elections_data <- elections_data %>%
   mutate(trump_margin_2016 = (trump_popular_votes_2016 - clinton_popular_votes_2016),
          biden_margin_2020 = (biden_popular_votes_2020 - trump_popular_votes_2020))
 
-df <- read_csv("data/cleaned/sba_loans_with_gdp_disasters_unemployment.csv")
+df <- read_csv("data/cleaned/full_disaster_dataset.csv")
 final_df <- df %>%
   left_join(elections_data, by = join_by(`Damaged Property State Code` == state))
 
+final_df <- final_df %>%
+  mutate(relevant_d_margin = ifelse(year %in% c(2019, 2020), -trump_margin_2016, biden_margin_2020))
+
 #write output to file
-write_csv(final_df, "data/cleaned/sba_loans_with_gdp_disasters_unemployment_elections.csv")
+write_csv(final_df, "data/cleaned/full_disaster_dataset.csv")
 
