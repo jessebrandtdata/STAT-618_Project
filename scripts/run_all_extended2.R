@@ -186,32 +186,32 @@ cat("\nFinished. Failed imputations:", paste(failed, collapse = ", "), "\n")
 
 # Pool results using Rubin’s Rules
 
-valid_results <- all_results[!sapply(all_results, is.null)]
-params <- rownames(valid_results[[1]])
+# valid_results <- all_results[!sapply(all_results, is.null)]
+# params <- rownames(valid_results[[1]])
+# 
+# pooled <- map_dfr(params, function(p) {
+#   means <- sapply(valid_results, \(x) x[p, "Mean"])
+#   sds <- sapply(valid_results, \(x) x[p, "SD"])
+#   
+#   mean_bar <- mean(means)
+#   within_var <- mean(sds^2)
+#   between_var <- var(means)
+#   total_var <- within_var + (1 + 1 / length(valid_results)) * between_var
+#   
+#   tibble(parameter = p,
+#          mean_bar = mean_bar,
+#          pooled_SE = sqrt(total_var),
+#          lower_95 = mean_bar - 1.96 * sqrt(total_var),
+#          upper_95 = mean_bar + 1.96 * sqrt(total_var))
+# })
 
-pooled <- map_dfr(params, function(p) {
-  means <- sapply(valid_results, \(x) x[p, "Mean"])
-  sds <- sapply(valid_results, \(x) x[p, "SD"])
-  
-  mean_bar <- mean(means)
-  within_var <- mean(sds^2)
-  between_var <- var(means)
-  total_var <- within_var + (1 + 1 / length(valid_results)) * between_var
-  
-  tibble(parameter = p,
-         mean_bar = mean_bar,
-         pooled_SE = sqrt(total_var),
-         lower_95 = mean_bar - 1.96 * sqrt(total_var),
-         upper_95 = mean_bar + 1.96 * sqrt(total_var))
-})
-
-pooled %>%
-  arrange(parameter) %>%
-  print(n = Inf)
+# pooled %>%
+#   arrange(parameter) %>%
+#   print(n = Inf)
 
 save(all_models, file= "data/cleaned/10_models.RData")
 # Diagnostics: Check imputation and missing data patterns
 
-df1 <- complete(imputed_data, 1)
-md.pattern(df1)      # visual check of missingness
-imputed_data$method  # see which variables were imputed
+# df1 <- complete(imputed_data, 1)
+# md.pattern(df1)      # visual check of missingness
+# imputed_data$method  # see which variables were imputed
