@@ -20,9 +20,12 @@ model {
   for (s in 1:S) {
     alpha[s] ~ dnorm(mu_alpha, tau_alpha)
   }
-
+  
+  
   # Fixed effects for disaster types
-  for (d in 1:D) {
+  delta[1] <- 0
+  
+  for (d in 2:D) {
     delta[d] ~ dnorm(0, 1)
   }
 
