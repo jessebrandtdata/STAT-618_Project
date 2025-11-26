@@ -10,7 +10,7 @@ library(rjags)
 library(coda)
 library(mice)
 library(broom)
-
+library(runjags)
 
 # Load imputed data created earlier
 
@@ -21,73 +21,73 @@ cat("Number of imputations =", m, "\n")
 
 # Quick test run on the first imputation
 
-df <- complete(imputed_data, 1) %>%
-  filter(!is.na(`Damaged Property State Code`)) %>%
-  mutate(
-    # Log-transform + scale loan
-    loan_log = log1p(`Total Approved Loan Amount`),
-    loan_log_scaled = scale(loan_log)[, 1],
-    
-    # Standardize key predictors
-    GDP_s = scale(GDP)[, 1],
-    Unemp_s = scale(Unemployment_rate)[, 1],
-    Disaster_s = scale(DisasterCount)[, 1],
-    
-    # Categorical and contextual variables
-    loan_type_num = ifelse(loan_type == "Business", 2, 1),
-    state_id = as.numeric(factor(`Damaged Property State Code`)),
-    year_num = as.numeric(factor(year)),
-    tribalRequest = as.numeric(tribalRequest),
-    loss_s = scale(`Total Verified Loss`)[, 1],
-    
-    # Political variables (placeholder = 0 for now)
-    biden_margin_2020 = ifelse("biden_margin_2020" %in% names(.), biden_margin_2020, 0),
-    Margin = scale(relevant_d_margin)[, 1],
-    Margin2 = scale(Margin^2)[, 1],
-    inter_margin_disaster = scale(Margin * DisasterCount)[,1],
-    
-    # Dummy for territories
-    is_territory = ifelse(`Damaged Property State Code` %in% c("PR", "GU", "VI", "AS", "MP"), 1, 0),
-    
-    # Disaster type ID
-    disaster_type_id = as.numeric(factor(incidentType))
-  ) %>%
-  drop_na(loan_log_scaled, GDP_s, Unemp_s, Disaster_s, loan_type_num)
-
-cat("Rows:", nrow(df), 
-    "| Unique states:", length(unique(df$state_id)), 
-    "| Unique disaster types:", length(unique(df$disaster_type_id)),
-    "| Unique disasters:", length(unique(df$`SBA Physical Declaration Number`)), "\n")
-
-# Prepare data list for JAGS
-data_jags <- list(
-  N = nrow(df),
-  S = length(unique(df$state_id)),
-  D = length(unique(df$disaster_type_id)),
-  loan = df$loan_log_scaled,
-  gdp = df$GDP_s,
-  loss = df$loss_s,
-  unemp = df$Unemp_s,
-  disaster = df$Disaster_s,
-  type = df$loan_type_num,
-  year = df$year_num,
-  margin = df$Margin,
-  margin2 = df$Margin2,
-  is_territory = df$is_territory,
-  inter_margin_disaster = df$inter_margin_disaster,
-  disaster_type = df$disaster_type_id,
-  state = df$state_id
-)
-
-# Compile and test model
-mod <- jags.model("scripts/model_w_loss.jags", data = data_jags, n.chains = 2, n.adapt = 1000)
-update(mod, 1000)
-samples <- coda.samples(mod, 
-                        variable.names = c("beta1","beta2","beta3","beta4","beta5",
-                                           "beta6","beta7","beta8","beta9", "beta10",
-                                           "mu_alpha","sigma","sigma_alpha","delta"), 
-                        n.iter = 3000)
-summary(samples)
+# df <- complete(imputed_data, 1) %>%
+#   filter(!is.na(`Damaged Property State Code`)) %>%
+#   mutate(
+#     # Log-transform + scale loan
+#     loan_log = log1p(`Total Approved Loan Amount`),
+#     loan_log_scaled = scale(loan_log)[, 1],
+#     
+#     # Standardize key predictors
+#     GDP_s = scale(GDP)[, 1],
+#     Unemp_s = scale(Unemployment_rate)[, 1],
+#     Disaster_s = scale(DisasterCount)[, 1],
+#     
+#     # Categorical and contextual variables
+#     loan_type_num = ifelse(loan_type == "Business", 2, 1),
+#     state_id = as.numeric(factor(`Damaged Property State Code`)),
+#     year_num = as.numeric(factor(year)),
+#     tribalRequest = as.numeric(tribalRequest),
+#     loss_s = scale(`Total Verified Loss`)[, 1],
+#     
+#     # Political variables (placeholder = 0 for now)
+#     biden_margin_2020 = ifelse("biden_margin_2020" %in% names(.), biden_margin_2020, 0),
+#     Margin = scale(relevant_d_margin)[, 1],
+#     Margin2 = scale(Margin^2)[, 1],
+#     inter_margin_disaster = scale(Margin * DisasterCount)[,1],
+#     
+#     # Dummy for territories
+#     is_territory = ifelse(`Damaged Property State Code` %in% c("PR", "GU", "VI", "AS", "MP"), 1, 0),
+#     
+#     # Disaster type ID
+#     disaster_type_id = as.numeric(factor(incidentType))
+#   ) %>%
+#   drop_na(loan_log_scaled, GDP_s, Unemp_s, Disaster_s, loan_type_num)
+# 
+# cat("Rows:", nrow(df), 
+#     "| Unique states:", length(unique(df$state_id)), 
+#     "| Unique disaster types:", length(unique(df$disaster_type_id)),
+#     "| Unique disasters:", length(unique(df$`SBA Physical Declaration Number`)), "\n")
+# 
+# # Prepare data list for JAGS
+# data_jags <- list(
+#   N = nrow(df),
+#   S = length(unique(df$state_id)),
+#   D = length(unique(df$disaster_type_id)),
+#   loan = df$loan_log_scaled,
+#   gdp = df$GDP_s,
+#   loss = df$loss_s,
+#   unemp = df$Unemp_s,
+#   disaster = df$Disaster_s,
+#   type = df$loan_type_num,
+#   year = df$year_num,
+#   margin = df$Margin,
+#   margin2 = df$Margin2,
+#   is_territory = df$is_territory,
+#   inter_margin_disaster = df$inter_margin_disaster,
+#   disaster_type = df$disaster_type_id,
+#   state = df$state_id
+# )
+# 
+# # Compile and test model
+# mod <- jags.model("scripts/model_w_loss.jags", data = data_jags, n.chains = 2, n.adapt = 1000)
+# update(mod, 1000)
+# samples <- coda.samples(mod, 
+#                         variable.names = c("beta1","beta2","beta3","beta4","beta5",
+#                                            "beta6","beta7","beta8","beta9", "beta10",
+#                                            "mu_alpha","sigma","sigma_alpha","delta"), 
+#                         n.iter = 3000)
+# summary(samples)
 
 
 # Extended JAGS model - run on all imputations and pool
@@ -153,14 +153,21 @@ for (i in 1:m) {
   )
   
   samples <- tryCatch({
-    mod <- jags.model("scripts/model_w_loss.jags",
-                      data = data_jags, n.chains = 2, n.adapt = 1000, quiet = TRUE)
-    update(mod, 1000)
-    coda.samples(mod,
-                 variable.names = c("beta1","beta2","beta3","beta4","beta5",
-                                    "beta6","beta7","beta8","beta9", "beta10",
-                                    "mu_alpha","sigma","sigma_alpha","delta"),
-                 n.iter = 3000)
+    
+    mod <- run.jags(model = read_file("scripts/model_w_loss.jags"), data = data_jags, 
+                    n.chains = 2, monitor = c("beta1","beta2","beta3","beta4","beta5",
+                                              "beta6","beta7","beta8","beta9", "beta10",
+                                              "mu_alpha","sigma","sigma_alpha", "delta"),
+                    burnin = 5000, sample = 20000)
+    
+    # mod <- jags.model("scripts/model_w_loss.jags",
+    #                   data = data_jags, n.chains = 2, n.adapt = 1000, quiet = TRUE)
+    # update(mod, 10000)
+    # coda.samples(mod,
+    #              variable.names = c("beta1","beta2","beta3","beta4","beta5",
+    #                                 "beta6","beta7","beta8","beta9", "beta10",
+    #                                 "mu_alpha","sigma","sigma_alpha","delta"),
+    #              n.iter = 50000)
   }, error = function(e) {
     cat("Error running JAGS on imputation", i, ":", e$message, "\n")
     return(NULL)
@@ -171,7 +178,7 @@ for (i in 1:m) {
     next
   }
   all_models[[i]] <- samples
-  all_results[[i]] <- summary(samples)$statistics[, c("Mean","SD")]
+  #all_results[[i]] <- summary(samples)$statistics[, c("Mean","SD")]
 }
 
 cat("\nFinished. Failed imputations:", paste(failed, collapse = ", "), "\n")
