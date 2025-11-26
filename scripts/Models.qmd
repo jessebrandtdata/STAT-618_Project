@@ -1,0 +1,15 @@
+---
+title: "Models"
+format: html
+---
+
+```{r}
+load("data/cleaned/10_models.RData")
+library(coda)
+library(tidyverse)
+```
+
+```{r}
+gelman <- map(all_models, gelman.diag)
+for(i in 1:10) print(gelman[[i]]$mpsrf)
+```
