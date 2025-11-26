@@ -158,7 +158,7 @@ for (i in 1:m) {
                     n.chains = 2, monitor = c("beta1","beta2","beta3","beta4","beta5",
                                               "beta6","beta7","beta8","beta9", "beta10",
                                               "mu_alpha","sigma","sigma_alpha", "delta"),
-                    burnin = 5000, sample = 20000)
+                    burnin = 4000, sample = 10000)
     
     # mod <- jags.model("scripts/model_w_loss.jags",
     #                   data = data_jags, n.chains = 2, n.adapt = 1000, quiet = TRUE)
