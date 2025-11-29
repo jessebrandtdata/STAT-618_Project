@@ -9,27 +9,21 @@ library(coda)
 library(tidyverse)
 ```
 
+
+
 ```{r}
-gelman <- map(all_models, \(x){
-  gelman.diag(all_models[[3]]$mcmc)
+# summ <- (all_models[[1]]$summary)
+psrfs <- map(c(1:10), \(i){
+  all_models[[i]]$psrf
 })
-for(i in 1:10) print(gelman[[i]]$mpsrf)
-```
-
-```{r}
-boa::boa.chain.gandr(all_models[[3]]$mcmc, )
-```
-
-This part works! These are the Gelman and Rubin diagnostics.
-
-```{r}
-#summ <- summary(all_models[[1]])
-psrfs <- map(c(1:10), \(i)summary(all_models[[i]])[c(1:25),11])
 psrfs
 ```
 
 ```{r}
 map(all_models, \(x){
   heidel.diag(x$mcmc)
+})
+map(all_models, \(x){
+  
 })
 ```
