@@ -55,9 +55,11 @@ posterior.summary(results_df)
 
 
 ```{r}
-#| eval: false
-params <- colnames(results_df)
 
+valid_results <- map(all_models, \(model){model$summary$statistics[, c("Mean", "SD")]})
+
+
+params <- rownames(valid_results[[1]])
 
 pooled <- map_dfr(params, function(p) {
   means <- sapply(valid_results, \(x) x[p, "Mean"])
