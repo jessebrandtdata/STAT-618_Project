@@ -1,6 +1,9 @@
 ---
 title: "Models"
-format: html
+format: 
+  html:
+    embed-resources: true
+  pdf: default
 ---
 
 ```{r}
@@ -9,7 +12,77 @@ library(coda)
 library(tidyverse)
 ```
 
+# Results
 
+```{r}
+
+```
+
+```{r}
+# first pool posterior probabilities
+
+results <- map(all_models, \(x){
+  x$mcmc
+})
+flat <- flatten(results)
+results_df <- map(flat, as.data.frame) |>
+  bind_rows()
+
+results_df |>
+  summarize(across(everything(), mean))
+posterior.summary <- function(posterior) {
+  output <- NULL
+  n <- ncol(posterior)
+  for (i in 1:n) {
+    summary <- c(mean(posterior[,i]),
+                 sd(posterior[,i]),
+                 quantile(posterior[,i], .025),
+                 quantile(posterior[,i], .25),
+                 median(posterior[,i]),
+                 quantile(posterior[,i], .75),
+                 quantile(posterior[,i], .975))
+    output <- rbind(output, summary)
+  }
+  rownames(output) <- colnames(posterior)
+  colnames(output) <- c("mean", "sd", "2.5%", "25%",
+                        "50%", "75%", "97.5%")
+  return(round(output, 4))
+}
+# posterior summary
+posterior.summary(results_df)
+
+```
+
+
+```{r}
+#| eval: false
+params <- colnames(results_df)
+
+
+pooled <- map_dfr(params, function(p) {
+  means <- sapply(valid_results, \(x) x[p, "Mean"])
+  sds <- sapply(valid_results, \(x) x[p, "SD"])
+
+  mean_bar <- mean(means)
+  within_var <- mean(sds^2)
+  between_var <- var(means)
+  total_var <- within_var + (1 + 1 / length(valid_results)) * between_var
+
+  tibble(parameter = p,
+         mean_bar = mean_bar,
+         pooled_SE = sqrt(total_var),
+         lower_95 = mean_bar - 1.96 * sqrt(total_var),
+         upper_95 = mean_bar + 1.96 * sqrt(total_var))
+})
+
+pooled %>%
+  arrange(parameter) %>%
+  print(n = Inf)
+
+
+```
+
+# MCMC Diagnostics
 
 ```{r}
 # summ <- (all_models[[1]]$summary)
@@ -23,7 +96,12 @@ psrfs
 map(all_models, \(x){
   heidel.diag(x$mcmc)
 })
-map(all_models, \(x){
-  
-})
+```
+
+# Visuals
+
+(Working on)
+
+```{r}
+
 ```
