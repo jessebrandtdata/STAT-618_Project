@@ -1,0 +1,54 @@
+---
+title: "References"
+author: "Jesse Brandt, Esha Teware, and Veena Seshadri"
+format: pdf
+editor: visual
+---
+
+# References
+
+Falk, G., Nicchitta, I. A., Nyhof, E. C., & Romero, P. D. (2021, August 20). Unemployment rates during the COVID-19 pandemic (Report No. R46554). Congressional Research Service. https://www.congress.gov/crs-product/R46554
+
+FEMA assistance and u. S. Small Business Administration disaster loans | FEMA. Gov. (2025, August 6). https://www.fema.gov/assistance/individual/small-business
+
+Home | disasterassistance.gov. (n.d.). Retrieved from https://www.disasterassistance.gov/
+
+Home | FEMA.gov. (n.d.). Retrieved from https://www.fema.gov/home
+
+Howe, P. D. (2018). Modeling geographic variation in household disaster preparedness across US states and metropolitan areas. The Professional Geographer, 70(3), 491-503.
+
+Hurricane Ian and other disasters made 2022 one of the most costly years. (2023, January 10). WFAE 90.7 - Charlotte’s NPR News Source. https://www.wfae.org/energy-environment/2023-01-10/hurricane-ian-and-other-disasters-made-2022-one-of-the-most-costly-ever
+
+Kriner, D. L., & Reeves, A. (2015). Presidential particularism in disaster declarations and military base closures. Presidential Studies Quarterly, 45(4), 679–702. https://doi.org/10.1111/psq.12224
+
+Laus home. (n.d.). Bureau of Labor Statistics. Retrieved from https://www.bls.gov/lau/
+
+Loans | u. S. Small Business Administration. (n.d.). Retrieved from https://www.sba.gov/funding-programs/loans
+
+Minoiu, C., Schneider, A., & Wei, M. (2023). Why Does the Yield Curve Predict GDP Growth? The Role of Banks. The American Finance Association. https://afajof.org/management/viewp.php?n=44296
+
+Morageology. Com: Earthquakes by year. (n.d.). Retrieved from https://www.morageology.com/earthquake_year.php
+
+Pleninger, R. (2022). Impact of natural disasters on the income distribution. World Development, 157, Article 105936. https://doi.org/10.1016/j.worlddev.2022.105936
+
+President Biden signs law to deliver funding to SBA to reopen its disaster loan program and support recovery in communities across the country | U. S. Small Business Administration. (2024, December 21). https://www.sba.gov/article/2024/12/21/president-biden-signs-law-deliver-funding-sba-reopen-its-disaster-loan-program-support-recovery
+
+Reeves, A. (2011). Political disaster: Unilateral powers, electoral incentives, and presidential disaster declarations. The Journal of Politics, 73(4), 1142–1151. https://doi.org/10.1017/S0022381611000843
+
+Riddle, A. A. (2023, June 1). Wildfire statistics (Report No. IF10244). Congressional Research Service. https://www.congress.gov/crs_external_products/IF/PDF/IF10244/IF10244.69.pdf
+
+SBA Disaster data sharing mou and instructions | u. S. Small Business Administration. (n.d.). Retrieved from https://www.sba.gov/document/sba-form-sba-disaster-data-sharing-mou-instructions
+
+SBA releases state-level analysis of shutdown impact on small business lending | U. S. Small Business Administration. (2025, October 21). https://www.sba.gov/article/2025/10/21/sba-releases-state-level-analysis-shutdown-impact-small-business-lending
+
+Smith, A. B. (2020). U. S. Billion-dollar weather and climate disasters, 1980—Present(NCEI Accession 0209268) [Dataset]. NOAA National Centers for Environmental Information. https://doi.org/10.25921/STKW-7W73
+
+Statistics. (n.d.). U.S. Fire Administration. Retrieved from https://www.usfa.fema.gov/statistics/
+
+The complete United States earthquake report (Up-to-date 2025). (n.d.). Retrieved from https://earthquakelist.org/usa/#:~:text=A%20total%20of%201760%20earthquakes,States%20roughly%20every%202%20days
+
+Tropical cyclone climatology. (n.d.). Retrieved from https://www.nhc.noaa.gov/climo/
+
+U.S. Department of the Treasury. (2025, January). Financing small business: Landscape and policy recommendations. https://home.treasury.gov/system/files/136/Financing-Small-Business-Landscape-and-Recommendations.pdf
+
+U. S. Tornadoes | national centers for environmental information(Ncei). (n.d.). Retrieved from https://www.ncei.noaa.gov/access/monitoring/tornadoes/
