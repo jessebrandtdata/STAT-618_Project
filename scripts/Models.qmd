@@ -1,9 +1,6 @@
 ---
 title: "Models"
-format: 
-  html:
-    embed-resources: true
-  pdf: default
+format: pptx
 ---
 
 ```{r}
@@ -15,7 +12,8 @@ library(tidyverse)
 # Results
 
 ```{r}
-
+library(tidyverse)
+library(knitr)
 ```
 
 ```{r}
@@ -49,9 +47,11 @@ posterior.summary <- function(posterior) {
   return(round(output, 4))
 }
 # posterior summary
-posterior.summary(results_df)
+posterior.summary(results_df) |>
+  kable()
 
 ```
+
 
 
 ```{r}
@@ -100,10 +100,77 @@ map(all_models, \(x){
 })
 ```
 
+# Delta
+```{r}
+# to look at original data
+library(mice)
+load("../data/cleaned/imputed_data_m10_rf.RData")
+
+i = 1
+
+df <- tryCatch({
+    complete(imputed_data, i) %>%
+      filter(!is.na(`Damaged Property State Code`)) %>%
+      mutate(
+        loan_log = log1p(`Total Approved Loan Amount`),
+        
+        loan_log_scaled = scale(loan_log)[, 1],
+        GDP_s = scale(GDP)[, 1],
+        loss_s = scale(`Total Verified Loss`)[,1],
+        Unemp_s = scale(Unemployment_rate)[, 1],
+        Disaster_s = scale(DisasterCount)[, 1],
+        loan_type_num = ifelse(loan_type == "Business", 2, 1),
+        state_id = as.numeric(factor(`Damaged Property State Code`)),
+        year_num = as.numeric(factor(year)),
+        tribalRequest = as.numeric(tribalRequest),
+        biden_margin_2020 = ifelse("biden_margin_2020" %in% names(.), biden_margin_2020, 0),
+        Margin = scale(relevant_d_margin)[, 1],
+        Margin2 = scale(Margin^2)[, 1],
+        inter_margin_disaster = scale(Margin * DisasterCount)[,1],
+        is_territory = ifelse(`Damaged Property State Code` %in% c("PR","GU","VI","AS","MP"), 1, 0),
+        disaster_type_id = as.numeric(factor(incidentType) |> relevel("No FEMA Declaration"))#set no declaration as the baseline
+      ) %>%
+      drop_na(loan_log_scaled, GDP_s, Unemp_s, Disaster_s, loan_type_num)
+  }, error = function(e) {
+    cat("Error prepping imputation", i, ":", e$message, "\n")
+    return(NULL)
+  })
+df |>
+  distinct(disaster_type_id, incidentType) |>
+  kable()
+```
+
 # Visuals
 
-(Working on)
+Where credible interval crosses 0
+
+GDP, electoral margin squared, Is territory, Interaction 
 
 ```{r}
+p <- results_df |>
+  select(GDP = beta1, `Electoral Margin Squared` = beta7, `Is Territory` = beta8, `Electoral Margin * Disaster Count` = beta9) |>
+  pivot_longer(cols = GDP:`Electoral Margin * Disaster Count`) |>
+  ggplot(aes(x = value, group = name)) +
+  facet_wrap(vars(name), scales = "free_y") +
+  geom_density() +
+  theme_minimal() +
+  geom_vline(xintercept = 0) +
+  geom_hline(yintercept = 0)
 
+p
 ```
+
+```{r}
+probs_positive <- results_df |>
+  select(GDP = beta1, `Electoral Margin Squared` = beta7, `Is Territory` = beta8, `Electoral Margin * Disaster Count` = beta9) |>
+  pivot_longer(cols = GDP:`Electoral Margin * Disaster Count`) |>
+  group_by(name) |>
+  summarize(Positive = mean(value > 0))
+knitr::kable(probs_positive)
+```
+
+```{r}
+#| eval: false
+map(results, traceplot)
+```
+
