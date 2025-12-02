@@ -151,7 +151,7 @@ p <- results_df |>
   select(GDP = beta1, `Electoral Margin Squared` = beta7, `Is Territory` = beta8, `Electoral Margin * Disaster Count` = beta9) |>
   pivot_longer(cols = GDP:`Electoral Margin * Disaster Count`) |>
   ggplot(aes(x = value, group = name)) +
-  facet_wrap(vars(name), scales = "free_y") +
+  facet_wrap(vars(name)) +
   geom_density() +
   theme_minimal() +
   geom_vline(xintercept = 0) +
@@ -172,5 +172,8 @@ knitr::kable(probs_positive)
 ```{r}
 #| eval: false
 map(results, traceplot)
+```
+```{r}
+map(results, geweke.diag)
 ```
 
