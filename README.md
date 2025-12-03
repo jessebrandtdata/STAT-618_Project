@@ -2,9 +2,11 @@
 
 We applied a hierarchical Bayesian model to analyze the factors that contribute to the approval rate of Disaster-Related Loans for Small Businesses. The data used in this set are sourced from various listed cites, such as 
 
-This study chose to observe the trends of Disaster-Related Loan Approval rates caused by the factors given in the original Small Business Administration Dataset to explore any inherent biases or inconsistencies that came up. 
+This study chose to observe the trends of Disaster-Related Loan Approval rates caused by the factors given in the original Small Business Administration Dataset to explore any inherent biases or inconsistencies that came up. All of the data
 
 ## Methodology
+
+
 
 ## Folder Structure
 - `data/` → raw and cleaned datasets
@@ -38,7 +40,7 @@ This project was developed using R. To replicate the analysis, please install th
 
 ## Study Replication Process
 
-The results of this study can be reproduced by running the final `run_all_extended2.R` file, found in the scripts file. 
+The results of this study, found in the `models.qmd`, can be reproduced by running the final `run_all_extended2.R` file, found in the scripts file. 
 
 ## Original Datasets Used
 `disaster_loans`
