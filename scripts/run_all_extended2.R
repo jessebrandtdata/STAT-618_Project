@@ -120,7 +120,7 @@ for (i in 1:m) {
         Margin2 = scale(Margin^2)[, 1],
         inter_margin_disaster = scale(Margin * DisasterCount)[,1],
         is_territory = ifelse(`Damaged Property State Code` %in% c("PR","GU","VI","AS","MP"), 1, 0),
-        disaster_type_id = as.numeric(factor(incidentType) |> relevel("No FEMA Declaration"))#set no declaration as the baseline
+        disaster_type_id = as.numeric(factor(incidentType) |> relevel("No FEMA Declaration")) #set no declaration as the baseline
       ) %>%
       drop_na(loan_log_scaled, GDP_s, Unemp_s, Disaster_s, loan_type_num)
   }, error = function(e) {
