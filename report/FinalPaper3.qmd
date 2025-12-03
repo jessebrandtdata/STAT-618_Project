@@ -1,0 +1,235 @@
+---
+title: "Modeling the Determinants of SBA Disaster Loan Amounts: A Bayesian Hierarchical Approach"
+author: "Jesse Brandt, Esha Teware, and Veena Seshadri"
+course: "STAT 618"
+format:
+  pdf:
+    documentclass: article
+    fontsize: 12pt
+    geometry: margin=1in
+    linestretch: 2.0
+bibliography: "Disaster Loans.bib"
+header-includes:
+  - \usepackage{setspace}
+  - \doublespacing
+  - \setlength{\parindent}{0.5in}
+  - \usepackage{indentfirst}
+---
+
+# Data Sourcing
+
+Using multiple data sources, this study aims to combine these sets to examine the factors that contribute to Small Business Administration Disaster Loans. Many economic and political factors may impact the level of disaster-related issues, such as fiscal policies put into place, how severe the disaster is classified as, and how the economy is doing overall. Comparing the relationships of these factors and the approved amounts of Small Business Disaster Loans will allow and business owners and homeowners to understand how to best search for this financial aid. Each of these datasets contains raw, unedited data from their respective sources, meaning that all of the observations in these sets are subject to human error. The United States Small Business Administration (U.S. SBA) specifically notes that their data is subject to human error and that values may have been adjusted without updating the data, and they do not classify it as an official federal report. The primary dataset used for this study comes from the U.S. SBA, specifically using the Disaster Loan sets ([@noauthor_disaster_nodate-1; @disaster]). This dataset lists the loans that U.S. states and territories have received from the U.S. SBA after a disaster was declared by the Federal Emergency Management Agency (FEMA) [@openfema2025]. These are loans that a small business or homeowner may need to cover for damages and destruction, even after they have received aid from insurance. Since the SBA releases this information through annual datasets, we combined the years 2019 - 2022, allowing us to observe trends in the approved loan amounts. These are the available years that include both home and business loans, and they are formatted more consistently, allowing easier analysis. After these four years of data were merged, three more datasets were added to analyze the economic, political, and disaster-related factors more in depth.
+
+The economic factors included are the Gross Domestic Product (GDP) as well as the unemployment rates of the states. These data are from the Bureau of Labor Statistics as well as the Bureau of Economic Analysis. The dataset provided by the Bureau of Labor Statistics provided this study with the information regarding the unemployment rates of individual states and territories, as well as the whole country [@bea:dow]. This dataset also highlights the impacts of the global pandemic event of COVID-19 on the unemployment levels in the U.S., understanding this may have skewed the results for this study’s observation period. The dataset provided by the Bureau of Economic Analysis contains the GDP values for each state for each year, which describes the economic output of the state [@laushom].
+
+From here, the FEMA disaster dataset was added, allowing more information about the disasters to be analyzed by matching disasters by their F.E.M.A. Codes [@openfema2025]. Many of the loan requests in the original dataset had the same disaster codes, meaning that random effects for individual disasters could potentially be studied. For example, code 4400 represents Hurricane Michael. The FEMA dataset also provided information about the types of disasters that occurred. With the specified variable of disaster type being displayed in this dataset, this study is able to observe the individual relationships of the type of disaster with the approved loan amounts. These disaster types include fires, tornadoes, hurricanes, earthquakes, ice storms, mudslides, floods, etc. Since these disaster types are from the FEMA dataset, there is not disaster type information for disasters without FEMA codes. These disasters are treated in our analysis as their own category, "No FEMA Declaration."
+
+Prior studies have also shown that disaster declarations are affected by political factors, specifically the closeness of presidential elections; presidents make more disaster declarations in battleground states, controlling for other factors [@kriner_presidential_2015; @reeves_political_2011]. To test whether this effect is present for individual loans as well, we added presidential election results. The Federal Election Commission provides the information for the presidential election results [@election]. The elections that were selected were the results for the 2016 and the 2020 elections, as our data spans the years 2019 to 2022. The relevant election margin for each year is the margin of the previous presidential election, since this is what decision-makers might observe. For 2019-2020, this is the 2016 election, and for 2021-2022, this is the 2020 election. The margin is coded as Democratic votes minus Republican votes, so higher values are more Democratic states. We include the square of the electoral margin so we can measure the effect of electoral closeness.
+
+The economic factors are general indicators of how the economy is doing, allowing for observation without an overly complicated dataset. Merging these sets created the final dataset used in this study, containing a total of 27,112 observations and 34 columns. Not every column was used in the final model, but the full dataset was used for imputation. The final dataset can be found on GitHub with the file name “full_disaster_dataset.csv”. This final data has been cleaned, found in the respective dataset cleaning R-files in the appendix. Some datasets had missing data points, which we address with the method of Multivariate Imputation by Chained Equations, via the R-package MICE, to fill these values [@buuren2025; @rubin1987]. This method was implemented because it creates less bias in the results and preserves the original relationships between variables.
+
+# Study Objectives
+
+The main topic this study aims to address is what factors impact Disaster Loans from the U.S. SBA the most. Our response variable is loan amount. Since amounts approved can be positive or zero, our analysis relates to both whether a loan is approved and how large the loan is. From here, we select specific factors of interest, seeing how they individually interact with the approved loan amounts, as well as an interaction effect between electoral margin and number of disasters, which is included because number of disaster declarations and electoral margin are related as mentioned above. First, macroeconomic conditions GDP and the unemployment rates for each state and the US as a whole. This observes the prior and current economic conditions for these disaster areas, as these conditions have been found to have positive relationships with the approval ratings in prior studies.
+
+Then, the size of loan requests and approvals will be observed between states, seeing how these vary across states and whether applying from certain states provides higher approval rates. Understanding that some states are more vulnerable to natural disasters, the relationship between loan amounts and the number of disasters within a state is observed next. After exploring the more specific individual state trends, this study will explore the external factors that impact these loans, such as unemployment rates, the type of disaster, and the political context. The types of loans will also be observed, specifically looking at the approval rate differences between home and business loans. The events of COVID-19 prevent a proper analysis of an unbiased trend of the approval ratings in these years. However, these conditions provide an interesting timeline analysis question, observing whether the loan request amounts have increased after this pandemic.
+
+# Methodology
+
+After producing a clean dataset, we started by imputing our missing data. We used the mice R package [@buuren2025], and we set our number of imputations to ten. 5-10 imputations is usually sufficient. However, since we pooled our posterior distributions, it is possible that more imputations may be helpful [@zhou_note_2010]. Running a basic multiple imputation with default settings (predictive mean matching and logistic regression) did not work on the full dataset. This may occur with large datasets, especially with collinearity. Instead of splitting up the dataset, we set the method of imputation to random forest. This allowed us to multiple impute the full dataset.
+
+To facilitate efficient MCMC sampling and ensure comparable effect sizes across diverse metrics, all continuous predictors and the outcome variable were standardized prior to modeling. Utilizing the Z-score transformation method ($z = \frac{x - \bar{x}}{s}$), variables including GDP, unemployment rate, verified loss, and political margin were scaled to have a mean of zero and a standard deviation of one. This pre-processing step was critical for two reasons: first, it mitigated potential convergence issues within the JAGS sampler caused by predictors with vastly different magnitudes (e.g., GDP vs. unemployment percentage); second, it allowed for a unified strategy of weakly informative priors, where a standard Normal(0,1) prior could be consistently applied to all fixed-effect coefficients.
+
+This study is running a hierarchical Bayesian regression model to observe data with nested/grouped levels in a multilevel structure. A hierarchical model is necessary in this analysis as it attempts to observe the “nested” disasters within states and U.S. territories. Additionally, we are not interested in obtaining individual state coefficients - we want to know about the variance between states.
+
+This multilevel regression structure was vital in our analysis, given that small business loans have many interacting variables that are best analyzed at specified levels. The model is intended to capture the unobserved patterns across individual states as well as the U.S. as a whole.
+
+The study model is: $$\text{Loan}_i \sim \text{Normal}(\mu_i, \sigma^2),$$ $$\mu_i = \alpha_{s[i]} + \beta_1 \text{GDP}_i + \beta_2 \text{Unemployment}i + \beta_3 \text{DisasterCount}i + \beta_4 (\text{LoanType}i - 1) +  \beta_5 \text{Year}_i + \beta_6 \text{Margin}_i$$ $$+ \beta_7 \text{Margin}_i^2 + \beta_8 \text{Territory}_i +\beta_9 (\text{Margin}_i * \text{DisasterCount}_i) + \delta_{\text{DisasterType[i]}}$$
+
+This model was implemented using the Just Another Gibbs Sampler (JAGS), accessed through the R package “runjags”, using two parallel chains, four thousand adaptation iterations, and ten thousand post-burn-in samples per chain [@denwood2025]. The JAGS package performs a Markov Chain Monte Carlo simulation, allowing correlations to be found between various variables in complex datasets. The model includes a state-level random effect. Each state was given its own intercept of $\alpha_s \sim \text{Normal}(\mu_{\alpha}, \sigma_{\alpha}^2),$ where $\mu_{\alpha}$ represents the national mean loan level and $\sigma_{\alpha}$ captures the variation between states. The model also includes a disaster-type fixed effect. The disaster-type intercept is $\delta_d \sim \text{Normal}(0,1),$ where the variable d represents the type of disaster. Disasters without FEMA declarations are the reference level, so each disaster type effect can be interpreted as the effect of a FEMA disaster declaration of that type.
+
+Priors are designed to be weakly informative, with the regression coefficients being assigned a normal prior centered at zero, and the variance parameters using the half-Cauchy to ensure positivity. These priors can also be seen as $\beta_k \sim \text{Normal}(0,1), k = 1, …, 9$ for regression coefficients and $\sigma, \sigma_{\alpha} \sim \text{Half-Cauchy}(0, 2.5)$ for the variance parameters. The prior for the regression coefficient of verified loss is assigned a normal prior centered at one, or $\beta_10 \sim \text{Normal}(1,1)$. Combined with the priors on the other $\beta$s, this has a straightforward substantive interpretation: we assume that the only factor affecting how much money a loan applicant is approved for is the monetary value of their loss from the disaster.
+
+The $\beta$s presented in the model represent different question areas of the study. $(\beta_1), (\beta_2), and (\beta_3)$ represent the effects of economic and disaster conditions. $\beta_4$ and $\beta_5$ represent the differences by loan type & year. $\beta_6$ and $\beta_7$ represent the political climate, specifically the vote margin and competitiveness. $\beta_8$ represents the difference between states and U.S. territories & $\beta_9$ shows the interaction between political margins and number of disasters in a state in the relevant year.
+
+We assessed the convergence of the Markov Chains using the Gelman and Rubin diagnostic and the Geweke diagnostic [@geweke1995; @brooks1998]. For each imputation, every monitored parameter had a PSRF below 1.1 with an upper confidence interval below 1.2, indicating that the chain seems to have converged. The Geweke diagnostics showed some values outside the ideal range, but they were scarce across the many parameters of the ten imputations.
+
+# Results
+
+First, to identify the most influential factors affecting U.S. SBA disaster loans, the stated study model underwent simulations performed using JAGS via the run.jags function in R. The model was able to run through the Markov Chain Monte Carlo simulations to identify the influential factors in the study. In the performed simulation, it was found that the factors Unemployment ($\beta_2$), Disaster Count ($\beta_3$), Year ($\beta_5$), and Total Verified Loss ($\beta_{10}$) are positively influential when predicting the approval rate of a Disaster Loan. The Type of Loan ($\beta_4$) is also an influential factor; there is a negative relationship with the disaster loan magnitude, meaning that, controlling for the other factors, being a business is associated with lower loan amounts than being a home.
+
+```{r}
+#| label: tbl-findings-main
+#| tbl-cap: "Posterior Summaries of Main Effects"
+#| echo: false
+#| message: false
+#| warning: false
+
+
+library(knitr)
+library(kableExtra)
+
+
+
+findings_df <- data.frame(
+  Variable = c("GDP", "Unemployment", "Number of disasters", "Business vs. Home", 
+                "Year", "Electoral margin (D)", "Electoral margin squared", 
+                "Is territory", "Electoral margin * Number of disasters", 
+                "Verified Loss"),
+  mean = c(0.0018, 0.2709, 0.2181, -0.2324, 0.4464, -0.1969, 0.1240, 0.1300, 0.0221, 0.0798),
+  sd = c(0.0273, 0.0270, 0.0416, 0.0122, 0.0109, 0.0860, 0.0897, 0.2044, 0.0350, 0.0090),
+  `2.5%` = c(-0.0520, 0.2157, 0.1365, -0.2562, 0.4263, -0.3662, -0.0552, -0.2675, -0.0393, 0.0579),
+  `50%` = c(0.0020, 0.2726, 0.2261, -0.2325, 0.4458, -0.1963, 0.1253, 0.1281, 0.0193, 0.0814),
+  `97.5%` = c(0.0204, 0.2879, 0.2486, -0.2241, 0.4541, -0.1397, 0.1892, 0.2633, 0.0422, 0.0859),
+  check.names = FALSE 
+)
+
+
+
+kbl(findings_df, 
+    booktabs = TRUE, 
+    digits = 4,      
+    align = c("l", "c", "c", "c", "c", "c")
+    ) %>%  
+  kable_styling(
+    latex_options = c("striped", "hold_position", "bordered"), # Added "bordered" here
+    full_width = F,
+    position = "center"
+  ) %>%
+  column_spec(1, bold = TRUE)
+```
+
+Unsurprisingly, unemployment rates and approval rates are linked, with a positive relationship, possibly related through the rise of unemployment rates after natural disasters [@pleninger2022]. This rise may be due to the closures and damages that occur during and after the disasters, leading to a rise in the number of businesses asking for loans [@boraks2023]. Depending on the amount of damage done from a disaster, more businesses will act in financially conscious manners, meaning they will likely let people go and request disaster-related loans due to a lack of revenue. It was found that the years that had higher numbers of natural disaster-related loans also had higher unemployment rates, seeing that more businesses would be unable to support them financially. Unlike unemployment, it was found that the GDP of a state ($\beta_1$) is an insignificant predictor. This macroeconomic feature is found to be insignificant when predicting microeconomic values, and the approval rates of small business loans are a microeconomic factor [@minoiu]. Higher loan amounts in states with higher unemployment may also be related to greater need in those states that is not captured in the amount of verified loss.
+
+Comparing the loan amounts between states, it does seem that the state from which the request comes affects the rate at which the loan gets approved. This was observed by modeling the random intercepts, finding the systematic unobserved variation within the states. The pooled standard deviation values of the states were found to be significant, meaning that there is variation between states and approval rates. Potential reasons for the variation in the approval rates include states' vulnerability and preparedness for natural disasters (Howe, 2018). Many states are not subject to many different kinds of natural disasters, such as Idaho and hurricanes, or Arizona and severe snowstorms. These differences arise from the geographic and environmental variation across the states, which is an incredibly diverse overall environment in the U.S, with the existence of different forests, deserts, swamps, and flat plains [@howe2018].
+
+There was limited evidence found that territories experienced a different rate for approving small business disaster-related loans. The model included a fixed effect for the territories variable ($\beta_8$), finding the 95% credibility interval of \[-0.27, 0.53\]. This interval contains the value 0, meaning that this interval crosses the threshold, indicating that there is no statistical difference in territories or state loan approval. The U.S. is expected to treat these territories the same as states, being that they are all equally under the same government (US SBA, n.d.). The only likelihood for states and territories to experience different behaviors of approval would be from state or territory-specific laws or policies preventing loans from behaving the same [@cfpbiss2023].
+
+It was also found that homes tend to experience higher rates of loan approval than businesses. Business loans were tested alongside the baseline and found to have a negative 95% credibility interval that does not cross zero. This interval indicates that there is a negative relationship between businesses and loan approval, meaning that businesses are less likely to get approved than homes. While businesses are more likely to apply for these disaster-related loans, they may be less likely to get approved because they are considered riskier clients. This is especially seen in comparison to the relationship between households and loans, being that homeowners are less likely to apply for loans than businesses in general [@riddle2023]. Home loans allow for more risk assessment, as the factors are more predictable and less variation is available, unlike businesses. More factors contribute to a business’s ability to receive loans, which is why they are less likely to receive loans in general, but it is especially the case in disaster-related issues.
+
+Looking at the approval rates over time, there is a demonstrable upward trend in the number of loans issued annually from the years 2019 to 2022. The positive relationship between the loan amounts given for disaster-related events and the year is an expected tendency, but this is especially the case for the observed time period. In the year 2020, there was an official worldwide pandemic was declared due to the spread of the coronavirus [@falk2021]. When the pandemic for COVID-19 was officially declared, many businesses had to suddenly close down with a lack of a prior plan for pandemic-related disasters. Our data had also seen an increase in disasters specifically related to pandemic-related reasons in the years 2020 to 2022. These loans were not necessarily needed to help aid damage repair; rather, businesses needed to cover their revenue losses to continue paying for their property and their employees (US SBA, n.d.). Small businesses needed to take restrictive measures to keep themselves afloat, meaning that they likely had to “excess workers” to reduce costs. With an unemployment rate spike of 14.8% in April 2020 and a settling rate of around 5.4% shortly after [@falk2021]. COVID-19 caused an unexpected increase in unemployment, as many businesses had to let staff go due to necessary budget cuts. This is likely the reason our data found that the relationship between year and approval rate is so positive and large, as there is a high rate of approval. The rate of approval is more likely to be high when more businesses need loans due to a nationwide pandemic. The government is expected to provide for small businesses when they are unable to gain revenue due to the inability to have customers [@sbadisa]. Many small businesses had to switch their store model from brick and mortar to an online-friendly system, meaning that they likely had to take out loans to support this switch [@falk2021].
+
+There was also an increase in the number of natural disasters from the years 2019 to 2022, with 14 occurring in 2019, 20 in 2020, 22 in 2021, and 18 in 2022 [@smith2020]. From the year 2000, the U.S. has been seeing an increase in natural disasters annually, with the average going from 6.7 disasters in the period 2000-2009 to 23 from the years 2020-2024 [@smith_us_2020]. This increase in declared disasters reasonably led to the finding of a strong and positive relationship between year and disaster-loan approval rate. Each of these years experienced severe disasters, such as the flooding of the Mississippi River in 2019, the West Coast Wildfires in 2020, or the numerous hurricanes that occurred during this time period (Smith, 2020). Some of these disasters created billions of dollars worth of damage, meaning that there were likely many businesses that were in need of loans for repairs [@smith_us_2020]. Hurricane Ian in 2022 is one of the more notable disasters present in the data, seeing as these events cost the state of Florida over \$100 billion in damage, as well as taking many lives [@boraks2023]. Many of these disasters are catastrophic, and the years in which many of these events occurred experienced higher rates of loan approval. Not only were there more natural disasters that occurred, but again, a worldwide pandemic was declared in this period, causing more businesses to resort to seeking financial aid.
+
+```{r}
+#| label: tbl-findings-disaster
+#| tbl-cap: "Posterior Summaries of Disaster Type Effects"
+#| echo: false
+#| message: false
+#| warning: false
+
+
+disaster_df <- data.frame(
+  Disaster = c("Dam/ Levee Break", "Earthquake", "Fire", "Flood", "Hurricane", 
+                "Mud/Landslide", "Other", "Severe Ice Storm", "Severe Storm", 
+                "Tornado", "Typhoon"),
+  mean = c(-0.0554, 0.4295, 0.0758, 0.1875, 0.3907, 0.1285, -0.1203, 0.0118, 0.1329, 0.1197, 0.5006),
+  sd = c(0.1143, 0.0842, 0.0618, 0.0340, 0.0376, 0.7076, 0.3864, 0.0487, 0.0370, 0.0586, 0.3457),
+  `2.5%` = c(-0.2747, 0.2655, -0.0572, 0.1218, 0.3264, -1.3957, -1.0407, -0.0932, 0.0632, 0.0144, -0.1852),
+  `50%` = c(-0.0569, 0.4299, 0.0869, 0.1872, 0.3879, 0.1975, -0.0939, 0.0163, 0.1318, 0.1158, 0.5022),
+  `97.5%` = c(0.1697, 0.5910, 0.1738, 0.2550, 0.4783, 1.3683, 0.6029, 0.0983, 0.2070, 0.2508, 1.1740),
+  check.names = FALSE
+)
+
+
+
+kbl(disaster_df, 
+    booktabs = TRUE, 
+    digits = 4,
+    align = c("l", "c", "c", "c", "c", "c")
+    ) %>%  
+  kable_styling(
+    latex_options = c("striped", "hold_position", "bordered"), # Added "bordered" here
+    full_width = F,
+    position = "center"
+  ) %>%
+  column_spec(1, bold = TRUE)
+```
+
+With the increase in overall disasters, it has also been found that states that experience higher numbers of natural disasters also have higher rates of loan approval. This was found through the credible interval, the factor of state ($\beta_3$) produced \[0.13, 0.31\], seeing as the interval does not cross zero. It is understood that these rates are higher because the state is more likely to apply for more business loans as a whole after major disasters. Looking at events like Hurricane Ian again, these natural disasters can cause severe damage, destroying many businesses and causing owners to seek financial compensation ).
+
+The type of disaster also influences the rate of disaster-related loan approval, as seen through the observed $\delta_d$ disaster types. Here, the individual disaster identifications were observed against a baseline disaster type, allowing the individual significant types to be identified. These disaster types were identified as significant if their credibility interval did not cross zero, which many achieved. These disaster types include $\delta_3, \delta_5,$ and $\delta_6$, which are better known as “Earthquake”, “Flood”, and “Hurricane” respectively. Though it may seem that more extreme disasters like hurricanes or tornadoes may cause more damage requiring more financial aid, it is less likely that these events occur (US Fire Administration, n.d.). There is a larger likelihood of a fire or earthquake occurring, seeing as there was an average of 1,400 wildfires and 200 earthquakes per year in the U.S., which is much less often than the average 8 hurricanes and 1,200 tornadoes (Riddle, 2023)(Morageology, n.d.)(NCEI, n.d.)(NOAA, n.d.). With a higher frequency of earthquake or fire events, it is understandable that they would have a higher number of incidents that require loans for damage repairs.
+
+Effects with 95% credible intervals including zero may still be important. Electoral margin squared and the territory indicator variable have posterior probabilities that indicate possible effects. The probabilities that these two effects are positive are 90% and 74%, respectively. Electoral margin squared may have a positive effect because our model accounts for disaster declarations, which are negatively influenced by the magnitude of electoral margins as mentioned above, so loans may be higher for the disaster declarations made for non-political reasons.
+
+![Findings – 95% Credible Interval Crosses Zero](images/density_plots.png){#fig-density width="90%"}
+
+Politics has an impact on the policies that change how the Small Business Administration is allowed to react to natural disasters, as seen through congressional decisions (Smith, 2020). These decisions are seen through the declarations of disasters, seeing the severity of events and deciding the condition, as well as how much the SBA receives to fund these loans (US SBA, 2025). This relationship was tested through two variables, with $\beta_6$ observing the linear relationship and $\beta_7$ observing the quadratic. It was found that the linear relationship had a statistically significant negative relationship with the approval rate, with a credible interval \[0.37, -0.02\] that does not pass zero. This means that there is a negative linear relationship present between the political context and the approval rate of disaster-related loans. In the context of this study, this means that the years with the democratic president Joe Biden experienced higher rates of loan approval than the years with the republican president Donald Trump. The republican party is known for being more conservative with their spending habits for loans, so a republican president would likely have lower rates for approving disaster-related loans (US SBA, 2024). It was found that the election margins did not matter, meaning the main political factor that contributed to the approval rates was who was in office, not the political identification of the population. This is understandable as the average citizen is not able to control the political processes that contribute to the approval rates [@kriner_presidential_2015; @reeves_political_2011].
+
+```{r}
+#| label: tbl-findings-variance
+#| tbl-cap: "Posterior Summaries of Variance Components"
+#| echo: false
+#| message: false
+#| warning: false
+
+# 1. Define the data
+variance_df <- data.frame(
+  Parameter = c("Variance (sigma)", "Variance between states (sigma_alpha)"),
+  mean = c(0.8612, 0.2633),
+  sd = c(0.0050, 0.0422),
+  `2.5%` = c(0.8508, 0.1941),
+  `50%` = c(0.8615, 0.2584),
+  `75%` = c(0.8647, 0.2889),
+  check.names = FALSE
+)
+
+# 2. Generate the styled table
+kbl(variance_df, 
+    booktabs = TRUE, 
+    digits = 4,
+    align = c("l", "c", "c", "c", "c", "c")
+    ) %>%  
+  kable_styling(
+    latex_options = c("striped", "HOLD_position", "bordered"), 
+    full_width = F,
+    position = "center"
+  ) %>%
+  column_spec(1, bold = TRUE)
+```
+
+```{r}
+#| label: tbl-findings-insig
+#| tbl-cap: "Probabilities of Direction for Non-Significant Effects"
+#| echo: false
+#| message: false
+#| warning: false
+
+
+# These are the variables where the 95% CI included 0
+insig_df <- data.frame(
+  Coefficient = c("Electoral Margin * Disaster Count", 
+                  "Electoral Margin Squared", 
+                  "GDP", 
+                  "Is Territory"),
+  `P(Positive)` = c(0.728580, 0.906790, 0.528425, 0.740595),
+  check.names = FALSE
+)
+
+
+kbl(insig_df, 
+    booktabs = TRUE, 
+    digits = 4, # Rounds the probabilities to 4 decimal places
+    align = c("l", "c") # Left align text, center align numbers
+    ) %>%  
+  kable_styling(
+    latex_options = c("striped", "HOLD_position", "bordered"), 
+    full_width = F,
+    position = "center"
+  ) %>%
+  column_spec(1, bold = TRUE)
+```
+
+# Conclusion
+
+This study’s primary focus was to observe the influence of non-business-related factors on the amount of approved Small Business disaster loans, and it found that several factors have an impact. The approval process for loans is very complex and has very limited observable data, so a hierarchical Bayesian model was employed to describe the relevant relationships. Hierarchical Bayesian models allow for this topic’s diverse set of variables to be analyzed through simple correlation methods. To observe these correlations, the identified study model was run through a JAGS simulation assessment in R. The simulation allows for probabilistic inferences to be made between the non-business-related factors and the approval rates of disaster-related loans for small businesses.
+
+The simulation provided us with the results showing the relationships of the factors that impact the approval rates of disaster loans. First, it was found that macroeconomic and disaster-related variables have a strong and positive relationship with the approval amount for these loans. This was found through the simulation, with the unemployment rate ($\beta_2$), disaster count ($\beta_3$), and year ($\beta_5$) variables producing strong correlation values. This means that years that experience high unemployment rates and high disaster counts have higher rates of loan approval, and it is especially true as time progresses. While these loans tend to experience higher rates of approval over time, it was found that home loans are more likely to be approved than business loans ($\beta_4$).
+
+The political context was found to be as influential as the macroeconomic factors, as seen by observing the presidential election result data for the years 2016 & 2020. The study chose these election periods to observe the presidents and Congress that impact the policies that further influence these loan approval rates. While the political opinion of individual citizens may not influence these loan approval rates, as seen with the non-significant $\beta_7$, the presidential result does. It was found that there is a negative correlation between $\beta_6$ and the approval rates of disaster-related loans, meaning that there is a higher rate of loan approval in the years under the Biden administration than the Trump administration. The dataset that provided the election data specified that the electoral margin for the democratic party will be represented by negative numbers, while the republican party is represented by positive numbers. Because the simulation produced a negative correlation value, it can be understood that the Biden administration had a stronger influence on the approval rates of the disaster loans. The higher association means that Biden approved more loans than Trump did in the observed study years.
+
+# Limitations and Further Research
+
+Though this study was able to cover many of the factors that contribute to the approval rate of small business disaster-related loans, there are some related phenomena not studied. We were unable to observe credit scores or the return rate on these loans. These rates were unable to be observed due to both time and resource limitations. It is essential to follow this study with an observation of these rates, as the Small Business Administration may be influenced by the loaner businesses’ return rate. Observing these rates allows for a more complete picture of what impacts the disaster loan’s approval rate behavior, as this study only provides the front end of the behavior.
+
+Future research could also implement additional methods. It may be useful to run more than ten imputations [@zhou_note_2010]. Alternatively, imputation could be performed in JAGS. An individual disaster random effect could be included, which could account for variation between individual disasters, but might also be confusing to readers and make computations take longer. We could also directly study approval rates by using a binary loan approval response variable rather than loan amounts.
