@@ -2,11 +2,11 @@
 
 We applied a hierarchical Bayesian model to analyze the factors that contribute to the approval rate of Disaster-Related Loans for Small Businesses. The data used in this set are sourced from various listed cites, such as 
 
-This study chose to observe the trends of Disaster-Related Loan Approval rates caused by the factors given in the original Small Business Administration Dataset to explore any inherent biases or inconsistencies that came up. All of the data
+This study chose to observe the trends of Disaster-Related Loan Approval rates caused by the factors given in the original Small Business Administration Dataset to explore any inherent biases or inconsistencies that came up. The final dataset used in this analysis displays the economic, political, and geographical contexts and factors that impact these approval rates. 
 
 ## Methodology
 
-
+The hierarchical Bayesian model is being modeled through the MCMC simulator "JAGS", which can be used through the R Packages `rjags` & `runjags`. After the imputation of the data, the models can be created through running the file `models.qmd` as well as in the other model scripts. 
 
 ## Folder Structure
 - `data/` → raw and cleaned datasets
