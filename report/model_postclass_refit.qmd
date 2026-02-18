@@ -1,0 +1,92 @@
+---
+title: "New Model: term effect"
+format: pdf
+---
+
+Our results might make more sense if we include an interaction effect between the Biden/Trump presidency and the election margin variable.
+
+First load packages:
+```{r}
+library(tidyverse)
+library(mice)
+library(lme4)
+```
+
+Then load the data:
+```{r}
+
+load("../data/cleaned/imputed_data_m10_rf.RData")
+```
+
+Fit a (non-Bayesian) model with one imputed dataset:
+
+```{r}
+df1 <- complete(imputed_data, 1)
+
+df1 <- df1 %>%
+  mutate(presidency = ifelse(year >= 2020, "Biden", "Trump"))
+
+```
+
+
+```{r}
+df1 <- complete(imputed_data, 1) %>%
+  filter(!is.na(`Damaged Property State Code`)) %>%
+  mutate(
+    loan_log = log1p(`Total Approved Loan Amount`),
+    loan_log_scaled = scale(loan_log)[, 1],
+    GDP_s = scale(GDP)[, 1],
+    loss_s = scale(`Total Verified Loss`)[, 1],
+    Unemp_s = scale(Unemployment_rate)[, 1],
+    Disaster_s = scale(DisasterCount)[, 1],
+    loan_type_num = ifelse(loan_type == "Business", 2, 1),
+    state_id = factor(`Damaged Property State Code`),
+    year_num = as.numeric(factor(year)),
+    Margin = scale(relevant_d_margin)[, 1],
+    Margin2 = scale(Margin^2)[, 1],
+    inter_margin_disaster = scale(Margin * DisasterCount)[, 1],
+    is_territory = ifelse(`Damaged Property State Code` %in% c("PR", "GU", "VI", "AS", "MP"), 1, 0),
+    disaster_type = factor(incidentType) |> relevel("No FEMA Declaration"),
+    presidency = ifelse(year >= 2020, "Biden", "Trump")
+  ) %>%
+  drop_na(loan_log_scaled, GDP_s, Unemp_s, Disaster_s, loan_type_num)
+
+# Mixed model matching the JAGS specification
+fit <- lmer(
+  loan_log_scaled ~ GDP_s + Unemp_s + Disaster_s + loan_type_num + year_num +
+    Margin + Margin2 + is_territory + inter_margin_disaster + disaster_type +
+    loss_s + (1 | state_id),
+  data = df1
+)
+
+summary(fit)
+```
+
+
+Fit the model with the additional interaction term:
+```{r}
+# 
+df1 <- df1 %>%
+  mutate(presidency = ifelse(year >= 2020, "Biden", "Trump"))
+
+fit <- lmer(
+  loan_log_scaled ~ GDP_s + Unemp_s + Disaster_s + loan_type_num + year_num +
+    Margin + Margin2 + is_territory + inter_margin_disaster + disaster_type +
+    loss_s + (1 | state_id) + presidency + presidency:Margin,
+  data = df1
+)
+summary(fit)
+```
+
+And now we can see if the interaction term is enough to reverse the effect of the election margin variable for the Biden presidency.
+
+```{r}
+# Coefficients for all terms with Margin included
+coef(summary(fit))["Margin", ]
+coef(summary(fit))["Margin:presidencyTrump", ]
+
+# Calculate the combined effect of Margin for the Trump presidency
+margin_effect_trump <- coef(summary(fit))["Margin", "Estimate"] + coef(summary(fit))["Margin:presidencyTrump", "Estimate"]
+margin_effect_trump
+```
+
