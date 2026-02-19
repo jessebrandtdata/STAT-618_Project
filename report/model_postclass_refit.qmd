@@ -2,8 +2,11 @@
 title: "New Model: term effect"
 format: pdf
 ---
+# Introduction
 
 Our results might make more sense if we include an interaction effect between the Biden/Trump presidency and the election margin variable.
+
+## Setup
 
 First load packages:
 ```{r}
@@ -17,6 +20,10 @@ Then load the data:
 
 load("../data/cleaned/imputed_data_m10_rf.RData")
 ```
+
+## Testing stuff out
+
+
 
 Fit a (non-Bayesian) model with one imputed dataset:
 
@@ -90,3 +97,50 @@ margin_effect_trump <- coef(summary(fit))["Margin", "Estimate"] + coef(summary(f
 margin_effect_trump
 ```
 
+# Main Frequentist Model
+
+Time to apply this to all imputed datasets and pool the results using Rubin's rules.
+
+```{r}
+models <- map(1:5, ~ {
+  df <- complete(imputed_data, .x) %>%
+    filter(!is.na(`Damaged Property State Code`)) %>%
+    mutate(
+      loan_log = log1p(`Total Approved Loan Amount`),
+      loan_log_scaled = scale(loan_log)[, 1],
+      GDP_s = scale(GDP)[, 1],
+      loss_s = scale(`Total Verified Loss`)[, 1],
+      Unemp_s = scale(Unemployment_rate)[, 1],
+      Disaster_s = scale(DisasterCount)[, 1],
+      loan_type_num = ifelse(loan_type == "Business", 2, 1),
+      state_id = factor(`Damaged Property State Code`),
+      year_num = as.numeric(factor(year)),
+      Margin = scale(relevant_d_margin)[, 1],
+      Margin2 = scale(Margin^2)[, 1],
+      inter_margin_disaster = scale(Margin * DisasterCount)[, 1],
+      is_territory = ifelse(`Damaged Property State Code` %in% c("PR", "GU", "VI", "AS", "MP"), 1, 0),
+      disaster_type = factor(incidentType) |> relevel("No FEMA Declaration"),
+      presidency = ifelse(year >= 2020, "Biden", "Trump")
+    ) %>%
+    drop_na(loan_log_scaled, GDP_s, Unemp_s, Disaster_s, loan_type_num)
+  
+  lmer(
+    loan_log_scaled ~ GDP_s + Unemp_s + Disaster_s + loan_type_num + year_num +
+      Margin + Margin2 + is_territory + inter_margin_disaster + disaster_type +
+      loss_s + (1 | state_id) + presidency + presidency:Margin,
+    data = df
+  )
+})
+
+```
+
+```{r}
+pacman::p_load(broom.mixed)
+mice::pool(models)
+```
+
+```{r}
+mice::pool(models) |>
+    summary() |>
+    knitr::kable()
+```
