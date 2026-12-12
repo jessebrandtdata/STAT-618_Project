@@ -104,8 +104,8 @@ margin_effect_trump
 Time to apply this to all imputed datasets and pool the results using Rubin's rules.
 
 ```{r}
-models <- map(1:5, ~ {
-  df <- complete(imputed_data, .x) %>%
+datasets <- map(1:5, ~ {
+  complete(imputed_data, .x) %>%
     filter(!is.na(`Damaged Property State Code`)) %>%
     mutate(
       loan_log = log1p(`Total Approved Loan Amount`),
@@ -125,14 +125,13 @@ models <- map(1:5, ~ {
       presidency = ifelse(year >= 2021, "Biden", "Trump")
     ) %>%
     drop_na(loan_log_scaled, GDP_s, Unemp_s, Disaster_s, loan_type_num)
-  
-  lmer(
-    loan_log_scaled ~ GDP_s + Unemp_s + Disaster_s + loan_type_num + year_num +
-      Margin + Margin2 + is_territory + inter_margin_disaster + disaster_type +
-      loss_s + (1 | state_id) + presidency + presidency:Margin,
-    data = df
-  )
 })
+
+model_formula <- loan_log_scaled ~ GDP_s + Unemp_s + Disaster_s + loan_type_num + year_num +
+  Margin + Margin2 + is_territory + inter_margin_disaster + disaster_type +
+  loss_s + (1 | state_id) + presidency + presidency:Margin
+
+models <- map(datasets, \(df) lmer(model_formula, data = df))
 
 ```
 
@@ -144,5 +143,16 @@ mice::pool(models)
 ```{r}
 mice::pool(models) |>
     summary() |>
+    knitr::kable()
+```
+
+The `Margin` row above is the margin slope for the Biden years (the reference level). To get the Trump-years slope with its own standard error, refit the same models with Trump as the reference level:
+
+```{r}
+models_trump_ref <- map(datasets, \(df) lmer(model_formula, data = mutate(df, presidency = relevel(factor(presidency), "Trump"))))
+
+mice::pool(models_trump_ref) |>
+    summary() |>
+    filter(term %in% c("Margin", "Margin:presidencyBiden")) |>
     knitr::kable()
 ```

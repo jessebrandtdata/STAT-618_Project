@@ -12,7 +12,7 @@ After the course, we refit the model as a frequentist linear mixed model (`lme4:
 - **`Margin`**: the state's Democratic popular-vote margin (Democratic minus Republican votes, as raw vote counts) in the most recent presidential election, standardized. The 2016 election is used for FY2019 to FY2020 and the 2020 election for FY2021 to FY2022. Positive means the state leans Democratic. Because the margin is a raw count, large states sit at the extremes (California far Democratic, Texas far Republican).
 - **`presidency`**: Trump for FY2019 to FY2020, Biden for FY2021 to FY2022. `year` is the SBA fiscal year, October 1 through September 30 ([SBA](https://www.sba.gov/document/report--small-business-administration-loan-program-performance); [31 U.S.C. § 1102](https://www.law.cornell.edu/uscode/text/31/1102)). Biden took office on January 20, 2021, which falls in FY2021. Biden is the reference level.
 
-### What the interaction says
+### Interaction Effect
 
 | Margin slope | Estimate | SE | p |
 |---|---:|---:|---:|
@@ -52,7 +52,7 @@ Under Trump, loans in more Democratic-leaning states were smaller: a one-SD more
 |presidencyTrump               |   -0.203|     0.055|     -3.72|  12.0|0.003   |
 |Margin:presidencyTrump        |   -0.279|     0.084|     -3.31|   5.1|0.021   |
 
-The Trump-years slope and its SE come from the same model refit with Trump as the reference level.
+The Trump-years slope and its SE come from the same models refit with Trump as the reference level (last table in the report).
 
 </details>
 
