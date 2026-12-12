@@ -6,6 +6,8 @@ format: pdf
 
 Our results might make more sense if we include an interaction effect between the Biden/Trump presidency and the election margin variable.
 
+`year` is the SBA fiscal year, which runs October 1 through September 30 ([SBA loan program performance](https://www.sba.gov/document/report--small-business-administration-loan-program-performance); [31 U.S.C. § 1102](https://www.law.cornell.edu/uscode/text/31/1102)). FY2019 and FY2020 (October 2018 to September 2020) fall under the Trump administration. Biden took office January 20, 2021, during FY2021, so FY2021 and FY2022 are coded as Biden. This matches `relevant_d_margin`, which uses the 2016 election for FY2019 to FY2020 and the 2020 election for FY2021 to FY2022.
+
 ## Setup
 
 First load packages:
@@ -31,7 +33,7 @@ Fit a (non-Bayesian) model with one imputed dataset:
 df1 <- complete(imputed_data, 1)
 
 df1 <- df1 %>%
-  mutate(presidency = ifelse(year >= 2020, "Biden", "Trump"))
+  mutate(presidency = ifelse(year >= 2021, "Biden", "Trump"))
 
 ```
 
@@ -54,7 +56,7 @@ df1 <- complete(imputed_data, 1) %>%
     inter_margin_disaster = scale(Margin * DisasterCount)[, 1],
     is_territory = ifelse(`Damaged Property State Code` %in% c("PR", "GU", "VI", "AS", "MP"), 1, 0),
     disaster_type = factor(incidentType) |> relevel("No FEMA Declaration"),
-    presidency = ifelse(year >= 2020, "Biden", "Trump")
+    presidency = ifelse(year >= 2021, "Biden", "Trump")
   ) %>%
   drop_na(loan_log_scaled, GDP_s, Unemp_s, Disaster_s, loan_type_num)
 
@@ -74,7 +76,7 @@ Fit the model with the additional interaction term:
 ```{r}
 # 
 df1 <- df1 %>%
-  mutate(presidency = ifelse(year >= 2020, "Biden", "Trump"))
+  mutate(presidency = ifelse(year >= 2021, "Biden", "Trump"))
 
 fit <- lmer(
   loan_log_scaled ~ GDP_s + Unemp_s + Disaster_s + loan_type_num + year_num +
@@ -85,7 +87,7 @@ fit <- lmer(
 summary(fit)
 ```
 
-And now we can see if the interaction term is enough to reverse the effect of the election margin variable for the Biden presidency.
+And now we can see how the effect of the election margin variable differs between the two presidencies (Biden is the reference level).
 
 ```{r}
 # Coefficients for all terms with Margin included
@@ -120,7 +122,7 @@ models <- map(1:5, ~ {
       inter_margin_disaster = scale(Margin * DisasterCount)[, 1],
       is_territory = ifelse(`Damaged Property State Code` %in% c("PR", "GU", "VI", "AS", "MP"), 1, 0),
       disaster_type = factor(incidentType) |> relevel("No FEMA Declaration"),
-      presidency = ifelse(year >= 2020, "Biden", "Trump")
+      presidency = ifelse(year >= 2021, "Biden", "Trump")
     ) %>%
     drop_na(loan_log_scaled, GDP_s, Unemp_s, Disaster_s, loan_type_num)
   
