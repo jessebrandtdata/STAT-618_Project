@@ -142,7 +142,7 @@ This project was developed using R. To replicate the analysis, please install th
 
 ## Study Replication Process
 
-The results of this study, found in `scripts/Models.qmd`, can be reproduced by running `scripts/run_bayesian_model.R` from the project root. It fits `scripts/model_w_loss.jags` on each imputed dataset and writes `data/cleaned/10_models.RData`.
+The results of this study, found in `scripts/Models.qmd`, can be reproduced by running `scripts/run_bayesian_model.R` from the project root with `presidency_interaction <- FALSE`. That setting fits `scripts/model_w_loss.jags` and writes `data/cleaned/10_models.RData`. Setting `presidency_interaction <- TRUE` fits the same model plus the presidency terms (`scripts/model_presidency.jags`) and writes `data/cleaned/10_models_presidency.RData`.
 
 For the follow-up, run `scripts/fix_totals_and_margin.R` and then `scripts/impute_approved.R` from the project root, and render `report/two_part_model.qmd` (it also needs `lme4` and `broom.mixed`). 
 

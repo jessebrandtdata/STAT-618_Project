@@ -4,6 +4,22 @@
 # Purpose: Estimate disaster loan determinants including
 #          political margin, interaction, and disaster type.
 # Note: Uses multiply imputed SBA dataset (10 imputations)
+#
+# presidency_interaction = FALSE fits the model reported in FinalPaper
+#   (scripts/model_w_loss.jags -> data/cleaned/10_models.RData).
+# presidency_interaction = TRUE adds a Trump-administration indicator and its
+#   interaction with Margin (scripts/model_presidency.jags ->
+#   data/cleaned/10_models_presidency.RData).
+# `year` is the SBA fiscal year (Oct 1 - Sep 30), so FY2019-FY2020 fall under
+#   the Trump administration and FY2021-FY2022 under Biden.
+presidency_interaction <- TRUE
+
+jags_file <- if (presidency_interaction) "scripts/model_presidency.jags" else "scripts/model_w_loss.jags"
+out_file <- if (presidency_interaction) "data/cleaned/10_models_presidency.RData" else "data/cleaned/10_models.RData"
+monitors <- c("beta1","beta2","beta3","beta4","beta5",
+              "beta6","beta7","beta8","beta9", "beta10",
+              if (presidency_interaction) c("beta11", "beta12"),
+              "mu_alpha","sigma","sigma_alpha", "delta")
 
 library(tidyverse)
 library(rjags)
@@ -120,7 +136,8 @@ for (i in 1:m) {
         Margin2 = scale(Margin^2)[, 1],
         inter_margin_disaster = scale(Margin * DisasterCount)[,1],
         is_territory = ifelse(`Damaged Property State Code` %in% c("PR","GU","VI","AS","MP"), 1, 0),
-        disaster_type_id = as.numeric(factor(incidentType) |> relevel("No FEMA Declaration")) #set no declaration as the baseline
+        disaster_type_id = as.numeric(factor(incidentType) |> relevel("No FEMA Declaration")), #set no declaration as the baseline
+        trump = ifelse(year <= 2020, 1, 0)
       ) %>%
       drop_na(loan_log_scaled, GDP_s, Unemp_s, Disaster_s, loan_type_num)
   }, error = function(e) {
@@ -151,13 +168,12 @@ for (i in 1:m) {
     disaster_type = df$disaster_type_id,
     state = df$state_id
   )
+  if (presidency_interaction) data_jags$trump <- df$trump
   
   samples <- tryCatch({
     
-    mod <- run.jags(model = read_file("scripts/model_w_loss.jags"), data = data_jags, 
-                    n.chains = 2, monitor = c("beta1","beta2","beta3","beta4","beta5",
-                                              "beta6","beta7","beta8","beta9", "beta10",
-                                              "mu_alpha","sigma","sigma_alpha", "delta"),
+    mod <- run.jags(model = read_file(jags_file), data = data_jags, 
+                    n.chains = 2, monitor = monitors,
                     burnin = 4000, sample = 10000)
     
     # mod <- jags.model("scripts/model_w_loss.jags",
@@ -209,7 +225,7 @@ cat("\nFinished. Failed imputations:", paste(failed, collapse = ", "), "\n")
 #   arrange(parameter) %>%
 #   print(n = Inf)
 
-save(all_models, file= "data/cleaned/10_models.RData")
+save(all_models, file = out_file)
 # Diagnostics: Check imputation and missing data patterns
 
 # df1 <- complete(imputed_data, 1)

@@ -1,0 +1,57 @@
+
+model {
+  for (i in 1:N) {
+    loan[i] ~ dnorm(mu[i], tau)
+    mu[i] <- alpha[state[i]] +
+             beta1 * gdp[i] +
+             beta2 * unemp[i] +
+             beta3 * disaster[i] +
+             beta4 * (type[i] - 1) +
+             beta5 * year[i] +
+             beta6 * margin[i] +
+             beta7 * margin2[i] +
+             beta8 * is_territory[i] +
+             beta9 * inter_margin_disaster[i] +
+             delta[disaster_type[i]] +
+             beta10 * loss[i] +
+             beta11 * trump[i] +
+             beta12 * margin[i] * trump[i]
+  }
+
+  # Random intercepts
+  for (s in 1:S) {
+    alpha[s] ~ dnorm(mu_alpha, tau_alpha)
+  }
+  
+  
+  # Fixed effects for disaster types
+  delta[1] <- 0
+  
+  for (d in 2:D) {
+    delta[d] ~ dnorm(0, 1)
+  }
+
+  # Hyperpriors
+  mu_alpha ~ dnorm(0, 0.001)
+  tau_alpha <- pow(sigma_alpha, -2)
+  sigma_alpha ~ dt(0, pow(2.5, -2), 1)T(0, )
+
+  # Priors for coefficients
+  beta1 ~ dnorm(0, 1)
+  beta2 ~ dnorm(0, 1)
+  beta3 ~ dnorm(0, 1)
+  beta4 ~ dnorm(0, 1)
+  beta5 ~ dnorm(0, 1)
+  beta6 ~ dnorm(0, 1)
+  beta7 ~ dnorm(0, 1)
+  beta8 ~ dnorm(0, 1)
+  beta9 ~ dnorm(0, 1)
+  beta10 ~ dnorm(1, 1)
+  beta11 ~ dnorm(0, 1)
+  beta12 ~ dnorm(0, 1)
+
+  # Residual variance
+  tau <- pow(sigma, -2)
+  sigma ~ dt(0, pow(2.5, -2), 1)T(0, )
+}
+
