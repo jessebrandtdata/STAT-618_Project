@@ -2,6 +2,8 @@
 title: "New Model: term effect"
 format: pdf
 ---
+**Superseded by `two_part_model.qmd`.** This model's outcome was imputed for 54% of rows that were actually \$0 approvals (blank totals in the FY2020 to FY2022 SBA files), and its margin is a raw vote count. It is kept as a record of the analysis.
+
 # Introduction
 
 Our results might make more sense if we include an interaction effect between the Biden/Trump presidency and the election margin variable.

@@ -2,57 +2,100 @@
 
 ## Follow-up: state partisanship × presidency
 
-**Report: [`report/model_postclass_refit.pdf`](report/model_postclass_refit.pdf)** (source: [`report/model_postclass_refit.qmd`](report/model_postclass_refit.qmd))
+**Report: [`report/two_part_model.pdf`](report/two_part_model.pdf)** (source: [`report/two_part_model.qmd`](report/two_part_model.qmd))
 
-After the course, we refit the model as a frequentist linear mixed model (`lme4::lmer`, random intercept per state). It keeps all of the paper's covariates and adds two political terms: which party held the presidency, and that variable's interaction with the state's partisan lean. The model is fit on 5 of the multiply imputed datasets, and the results are pooled with Rubin's rules (`mice::pool`).
+After the course, we asked whether a state's partisan lean relates to its disaster loans differently under Trump and under Biden. The answer is no: in this data the relationship is about the same under both presidents.
 
-### The variables
+An earlier version of this follow-up ([`report/model_postclass_refit.pdf`](report/model_postclass_refit.pdf)) found a strong difference. That result came from an outcome that had been imputed for 54% of rows, and it does not survive the fixes below.
 
-- **Outcome (`loan_log_scaled`)**: log(1 + total approved loan amount), standardized. Coefficients are in standard deviations of log loan amount.
-- **`Margin`**: the state's Democratic popular-vote margin (Democratic minus Republican votes, as raw vote counts) in the most recent presidential election, standardized. The 2016 election is used for FY2019 to FY2020 and the 2020 election for FY2021 to FY2022. Positive means the state leans Democratic. Because the margin is a raw count, large states sit at the extremes (California far Democratic, Texas far Republican).
-- **`presidency`**: Trump for FY2019 to FY2020, Biden for FY2021 to FY2022. `year` is the SBA fiscal year, October 1 through September 30 ([SBA](https://www.sba.gov/document/report--small-business-administration-loan-program-performance); [31 U.S.C. § 1102](https://www.law.cornell.edu/uscode/text/31/1102)). Biden took office on January 20, 2021, which falls in FY2021. Biden is the reference level.
+### Data fixes
+
+- **Approved totals.** The FY2019 SBA file records a $0 approved total as 0. The FY2020 to FY2022 files leave it blank instead: there are no 0 totals in those years at all, and every blank total has $0 approved for real estate, $0 for contents and no EIDL. The blanks were being imputed as positive loan amounts. [`scripts/fix_totals_and_margin.R`](scripts/fix_totals_and_margin.R) fills them from those components.
+- **Margin.** The state's Democratic minus Republican presidential vote margin, as a percentage of all votes cast (`d_margin_pct`). The earlier models used the raw vote count, which mostly measured state size. The 2016 election is used for FY2019 to FY2020 and the 2020 election for FY2021 to FY2022.
+- **Presidency.** Trump for FY2019 to FY2020, Biden for FY2021 to FY2022. `year` is the SBA fiscal year, October 1 through September 30 ([SBA](https://www.sba.gov/document/report--small-business-administration-loan-program-performance); [31 U.S.C. § 1102](https://www.law.cornell.edu/uscode/text/31/1102)). Biden took office on January 20, 2021, which falls in FY2021. Biden is the reference level.
+- **Territories** are excluded, since they have no presidential vote.
+
+### The model
+
+Because 61% of rows have $0 approved, the model has two parts (`lme4`):
+
+1. **Part 1: was any amount approved?** A logistic mixed model on all 26,396 rows. Verified loss is left out: in FY2020 to FY2022 a blank verified loss always goes with $0 approved, so it records how the application was handled rather than predicting it.
+2. **Part 2: how much was approved?** A linear mixed model of log approved amount on the 10,396 rows with an approval. It includes log verified loss, which is missing for 1,332 FY2019 rows; those are imputed 10 times ([`scripts/impute_approved.R`](scripts/impute_approved.R)) and the fits pooled with Rubin's rules.
+
+Both parts have random intercepts for state and for SBA disaster, plus the paper's covariates: GDP, unemployment, disaster count, loan type, year, disaster type, the squared margin, margin × disaster count, presidency, and margin × presidency. The margin is entered per 10 percentage points and centered at an evenly split state.
 
 ### Interaction Effect
 
-| Margin slope | Estimate | SE | p |
-|---|---:|---:|---:|
-| Biden years (FY2021 to FY2022) | 0.035 | 0.087 | 0.689 |
-| Trump years (FY2019 to FY2020) | −0.244 | 0.075 | 0.002 |
-| Difference (`Margin:presidencyTrump`) | −0.279 | 0.084 | 0.021 |
+Per 10 percentage points more Democratic:
 
-Under Trump, loans in more Democratic-leaning states were smaller: a one-SD more Democratic margin goes with loans about 0.24 SD smaller on the log scale, all else in the model equal. Under Biden there is no detectable relationship. The slopes are measured at an average margin, since the model also has a squared-margin term (`Margin2`) and a margin × disaster-count term. These are associations in observational data, not causal effects.
+| | Biden years (FY2021 to FY2022) | Trump years (FY2019 to FY2020) | Difference |
+|---|---|---|---|
+| **Part 1:** odds of any approval | OR 1.04 (p = 0.613) | OR 1.07 (p = 0.260) | OR 1.03 (p = 0.611) |
+| **Part 2:** amount if approved | +14.6% (p = 0.013) | +8.6% (p = 0.051) | −5.2% (p = 0.169) |
+
+- A state's partisan lean does not predict whether a loan was approved under either president.
+- Where a loan was approved, it was larger in more Democratic states: about 9% to 15% larger per 10 points of margin, all else in the model equal.
+- The difference between the two presidents is small and not significant in either part.
+
+These are associations in observational data, not causal effects. GDP is total state GDP, not per capita, so it still partly measures state size.
 
 <details>
-<summary>Full pooled table</summary>
+<summary>Full tables</summary>
 
-|term                          | estimate| std.error| statistic|    df|p.value |
-|:-----------------------------|--------:|---------:|---------:|-----:|:-------|
-|(Intercept)                   |   -0.769|     0.129|     -5.96|  10.2|<0.001  |
-|GDP_s                         |    0.006|     0.030|      0.20|  37.3|0.842   |
-|Unemp_s                       |    0.232|     0.037|      6.23|   5.1|0.001   |
-|Disaster_s                    |    0.362|     0.046|      7.82|   6.1|<0.001  |
-|loan_type_num                 |   -0.230|     0.014|    -17.01|  32.7|<0.001  |
-|year_num                      |    0.396|     0.031|     12.92|   7.1|<0.001  |
-|Margin                        |    0.035|     0.087|      0.40|  32.2|0.689   |
-|Margin2                       |   -0.241|     0.085|     -2.84|  22.0|0.010   |
-|is_territory                  |    0.349|     0.245|      1.43| 347.2|0.155   |
-|inter_margin_disaster         |    0.194|     0.055|      3.55|   6.0|0.012   |
-|disaster_typeDam/Levee Break  |   -0.035|     0.128|     -0.27|  19.4|0.789   |
-|disaster_typeEarthquake       |    0.414|     0.083|      5.01|  25.3|<0.001  |
-|disaster_typeFire             |    0.065|     0.089|      0.73|   5.0|0.500   |
-|disaster_typeFlood            |    0.188|     0.041|      4.58|  15.0|<0.001  |
-|disaster_typeHurricane        |    0.365|     0.051|      7.22|   5.5|<0.001  |
-|disaster_typeMud/Landslide    |    0.046|     0.970|      0.05|  11.0|0.963   |
-|disaster_typeOther            |   -0.272|     0.578|     -0.47|   4.4|0.660   |
-|disaster_typeSevere Ice Storm |   -0.034|     0.052|     -0.65|  10.1|0.532   |
-|disaster_typeSevere Storm     |    0.104|     0.043|      2.43|  14.4|0.029   |
-|disaster_typeTornado          |    0.112|     0.052|      2.18| 107.3|0.031   |
-|disaster_typeTyphoon          |    0.782|     0.425|      1.84| 377.2|0.067   |
-|loss_s                        |    0.078|     0.012|      6.60|   6.2|<0.001  |
-|presidencyTrump               |   -0.203|     0.055|     -3.72|  12.0|0.003   |
-|Margin:presidencyTrump        |   -0.279|     0.084|     -3.31|   5.1|0.021   |
+**Part 1: any approval** (log-odds)
 
-The Trump-years slope and its SE come from the same models refit with Trump as the reference level (last table in the report).
+| term | estimate | std.error | statistic | p.value |
+|:--|--:|--:|--:|--:|
+| (Intercept) | 0.198 | 0.501 | 0.396 | 0.692 |
+| GDP_s | 0.032 | 0.060 | 0.530 | 0.596 |
+| Unemp_s | -0.674 | 0.090 | -7.468 | <0.001 |
+| Disaster_s | 0.360 | 0.126 | 2.858 | 0.004 |
+| business | -1.098 | 0.032 | -34.326 | <0.001 |
+| year_num | -0.371 | 0.126 | -2.952 | 0.003 |
+| Margin | 0.041 | 0.082 | 0.506 | 0.613 |
+| Margin2 | -0.017 | 0.011 | -1.480 | 0.139 |
+| margin_x_disasters | 0.049 | 0.067 | 0.738 | 0.461 |
+| disaster_typeDam/Levee Break | 1.073 | 0.800 | 1.341 | 0.180 |
+| disaster_typeEarthquake | 0.680 | 0.550 | 1.235 | 0.217 |
+| disaster_typeFire | -0.165 | 0.334 | -0.495 | 0.621 |
+| disaster_typeFlood | 0.778 | 0.222 | 3.502 | <0.001 |
+| disaster_typeHurricane | 0.634 | 0.185 | 3.424 | 0.001 |
+| disaster_typeMud/Landslide | 2.418 | 1.671 | 1.447 | 0.148 |
+| disaster_typeOther | -1.299 | 1.021 | -1.272 | 0.203 |
+| disaster_typeSevere Ice Storm | -0.048 | 0.446 | -0.107 | 0.915 |
+| disaster_typeSevere Storm | 0.321 | 0.218 | 1.474 | 0.141 |
+| disaster_typeTornado | 0.994 | 0.340 | 2.925 | 0.003 |
+| presidencyTrump | -0.047 | 0.307 | -0.153 | 0.878 |
+| Margin:presidencyTrump | 0.028 | 0.055 | 0.508 | 0.611 |
+
+**Part 2: log approved amount** (pooled over 10 imputations)
+
+| term | estimate | std.error | statistic | df | p.value |
+|:--|--:|--:|--:|--:|--:|
+| (Intercept) | 11.063 | 0.284 | 38.924 | 2252.5 | <0.001 |
+| GDP_s | 0.015 | 0.037 | 0.402 | 8912.3 | 0.688 |
+| Unemp_s | -0.013 | 0.045 | -0.290 | 1697.2 | 0.772 |
+| Disaster_s | 0.141 | 0.092 | 1.537 | 7955.8 | 0.124 |
+| business | 0.087 | 0.037 | 2.315 | 80.6 | 0.023 |
+| year_num | 0.056 | 0.072 | 0.787 | 1361.2 | 0.431 |
+| Margin | 0.136 | 0.054 | 2.497 | 7973.4 | 0.013 |
+| Margin2 | 0.007 | 0.009 | 0.792 | 1998.5 | 0.429 |
+| margin_x_disasters | 0.074 | 0.049 | 1.525 | 5836.1 | 0.127 |
+| disaster_typeDam/Levee Break | 0.662 | 0.392 | 1.688 | 9624.4 | 0.091 |
+| disaster_typeEarthquake | 0.152 | 0.266 | 0.572 | 2770.7 | 0.567 |
+| disaster_typeFire | 0.415 | 0.171 | 2.429 | 5787.7 | 0.015 |
+| disaster_typeFlood | 0.320 | 0.111 | 2.875 | 4763.3 | 0.004 |
+| disaster_typeHurricane | 0.478 | 0.099 | 4.845 | 8216.2 | <0.001 |
+| disaster_typeMud/Landslide | 1.412 | 1.326 | 1.065 | 10362.0 | 0.287 |
+| disaster_typeOther | 1.087 | 0.806 | 1.349 | 10363.8 | 0.177 |
+| disaster_typeSevere Ice Storm | -0.369 | 0.223 | -1.652 | 9666.0 | 0.099 |
+| disaster_typeSevere Storm | 0.111 | 0.121 | 0.918 | 3241.4 | 0.359 |
+| disaster_typeTornado | 0.574 | 0.173 | 3.322 | 2146.0 | 0.001 |
+| loss_s | 1.079 | 0.023 | 47.960 | 22.1 | <0.001 |
+| presidencyTrump | 0.119 | 0.172 | 0.695 | 9647.5 | 0.487 |
+| Margin:presidencyTrump | -0.053 | 0.039 | -1.378 | 1544.9 | 0.169 |
+
+The Trump-years slopes come from the same models refit with Trump as the reference level (last table in the report).
 
 </details>
 
@@ -101,7 +144,7 @@ This project was developed using R. To replicate the analysis, please install th
 
 The results of this study, found in `scripts/Models.qmd`, can be reproduced by running `scripts/run_bayesian_model.R` from the project root. It fits `scripts/model_w_loss.jags` on each imputed dataset and writes `data/cleaned/10_models.RData`.
 
-The frequentist follow-up is self-contained: render `report/model_postclass_refit.qmd` (it also needs `lme4` and `broom.mixed`). 
+For the follow-up, run `scripts/fix_totals_and_margin.R` and then `scripts/impute_approved.R` from the project root, and render `report/two_part_model.qmd` (it also needs `lme4` and `broom.mixed`). 
 
 The JAGS models need JAGS itself installed (4.x works with `rjags` 4-17 and `runjags` 2.2.2-5; the current CRAN `rjags` requires JAGS 5).
 

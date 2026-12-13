@@ -1,0 +1,147 @@
+---
+title: "Two-part model: state partisanship × presidency"
+format: pdf
+---
+
+# Data
+
+This model replaces the one in `model_postclass_refit.qmd`, which used an outcome that was imputed for 54% of rows.
+
+- **Approved totals.** The FY2019 SBA file records a \$0 approved total as 0. The FY2020 to FY2022 files leave it blank, and every blank total has \$0 approved for real estate, \$0 for contents and no EIDL. `scripts/fix_totals_and_margin.R` fills the blanks from those components instead of imputing them.
+- **Margin.** `d_margin_pct` is the Democratic minus Republican presidential vote margin as a percentage of all votes cast. It uses the 2016 election for FY2019 to FY2020 and the 2020 election for FY2021 to FY2022. In the models, `Margin` is `d_margin_pct / 10`, so a coefficient is per 10 percentage points. It is centered at 0, so the `Margin` coefficient is the slope for an evenly split state; `Margin2` is its square.
+- **Presidency.** `year` is the SBA fiscal year, October 1 through September 30 ([SBA](https://www.sba.gov/document/report--small-business-administration-loan-program-performance); [31 U.S.C. § 1102](https://www.law.cornell.edu/uscode/text/31/1102)). FY2019 and FY2020 are Trump; FY2021 and FY2022 are Biden. Biden is the reference level.
+- **Territories** are excluded because they have no presidential vote.
+
+The model has two parts:
+
+1. **Part 1:** whether any amount was approved (logistic mixed model, all rows).
+2. **Part 2:** log approved amount, for rows with an approval (linear mixed model).
+
+Both have random intercepts for state and for SBA disaster, since rows from one disaster are not independent.
+
+```{r}
+#| message: false
+library(tidyverse)
+library(mice)
+library(lme4)
+library(broom.mixed)
+
+territories <- c("PR", "GU", "VI", "AS", "MP")
+```
+
+# Part 1: was any amount approved?
+
+Verified loss is left out of this part. In FY2020 to FY2022 a blank verified loss always goes with \$0 approved, so it is a result of how the application was processed, not a predictor of it. With loss left out and territories excluded, no covariate in this part is missing, so no imputation is needed.
+
+```{r}
+#| message: false
+part1_data <- read_csv("../data/cleaned/full_disaster_dataset.csv", show_col_types = FALSE) |>
+  filter(
+    !is.na(`Damaged Property State Code`),
+    !`Damaged Property State Code` %in% territories,
+    !is.na(`Total Approved Loan Amount`)
+  ) |>
+  mutate(
+    approved = as.integer(`Total Approved Loan Amount` > 0),
+    GDP_s = scale(GDP)[, 1],
+    Unemp_s = scale(Unemployment_rate)[, 1],
+    Disaster_s = scale(DisasterCount)[, 1],
+    business = as.integer(loan_type == "Business"),
+    year_num = as.numeric(factor(year)),
+    Margin = d_margin_pct / 10,
+    Margin2 = Margin^2,
+    margin_x_disasters = Margin * Disaster_s,
+    disaster_type = factor(incidentType) |> relevel("No FEMA Declaration"),
+    presidency = factor(ifelse(year >= 2021, "Biden", "Trump"), levels = c("Biden", "Trump")),
+    state = factor(`Damaged Property State Code`),
+    disaster = factor(`SBA Disaster Number`)
+  )
+
+part1_formula <- approved ~ GDP_s + Unemp_s + Disaster_s + business + year_num +
+  Margin + Margin2 + margin_x_disasters + disaster_type +
+  presidency + presidency:Margin + (1 | state) + (1 | disaster)
+
+part1 <- glmer(part1_formula, data = part1_data, family = binomial,
+               control = glmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 2e5)))
+
+part1_trump_ref <- update(part1, data = mutate(part1_data, presidency = relevel(presidency, "Trump")))
+
+nrow(part1_data)
+part1_data |> count(year, approved) |> pivot_wider(names_from = approved, values_from = n)
+```
+
+```{r}
+tidy(part1, effects = "fixed") |>
+  select(term, estimate, std.error, statistic, p.value) |>
+  knitr::kable(digits = 3)
+```
+
+# Part 2: how much was approved?
+
+Rows with an approved amount above \$0. Verified loss (log) is a covariate here; it is missing for 1,332 FY2019 rows, which `scripts/impute_approved.R` imputes 10 times. The 10 fits are pooled with Rubin's rules.
+
+```{r}
+load("../data/cleaned/imputed_approved_m10_rf.RData")
+
+part2_datasets <- map(1:imputed_approved$m, \(i) {
+  complete(imputed_approved, i) |>
+    mutate(
+      GDP_s = scale(GDP)[, 1],
+      Unemp_s = scale(Unemployment_rate)[, 1],
+      Disaster_s = scale(DisasterCount)[, 1],
+      loss_s = scale(log_loss)[, 1],
+      business = as.integer(loan_type == "Business"),
+      year_num = as.numeric(factor(year)),
+      Margin = d_margin_pct / 10,
+      Margin2 = Margin^2,
+      margin_x_disasters = Margin * Disaster_s,
+      disaster_type = factor(incidentType) |> relevel("No FEMA Declaration"),
+      presidency = factor(ifelse(year >= 2021, "Biden", "Trump"), levels = c("Biden", "Trump")),
+      state = factor(state),
+      disaster = factor(disaster)
+    )
+})
+
+part2_formula <- log_approved ~ GDP_s + Unemp_s + Disaster_s + business + year_num +
+  Margin + Margin2 + margin_x_disasters + disaster_type + loss_s +
+  presidency + presidency:Margin + (1 | state) + (1 | disaster)
+
+part2 <- map(part2_datasets, \(df) lmer(part2_formula, data = df))
+part2_trump_ref <- map(part2_datasets, \(df) lmer(part2_formula, data = mutate(df, presidency = relevel(presidency, "Trump"))))
+
+nrow(part2_datasets[[1]])
+```
+
+```{r}
+pool(part2) |>
+  summary() |>
+  select(term, estimate, std.error, statistic, df, p.value) |>
+  knitr::kable(digits = 3)
+```
+
+# Margin by presidency
+
+`Margin` with Biden as the reference level is the Biden-years slope; the same term with Trump as the reference level is the Trump-years slope. Part 1 is shown as odds ratios for approval, and Part 2 as the percent change in the approved amount, per 10 percentage points more Democratic.
+
+```{r}
+part1_rows <- function(fit) tidy(fit, effects = "fixed") |> select(term, estimate, std.error, p.value)
+part2_rows <- function(fits) pool(fits) |> summary() |> select(term, estimate, std.error, p.value)
+
+pick <- function(biden, trump) {
+  bind_rows(
+    biden |> filter(term == "Margin") |> mutate(row = "Margin slope, Biden years (FY2021-FY2022)"),
+    trump |> filter(term == "Margin") |> mutate(row = "Margin slope, Trump years (FY2019-FY2020)"),
+    biden |> filter(term == "Margin:presidencyTrump") |> mutate(row = "Difference (Margin:presidencyTrump)")
+  )
+}
+
+margin_table <- bind_rows(
+  pick(part1_rows(part1), part1_rows(part1_trump_ref)) |>
+    mutate(part = "Part 1: any approval", effect = sprintf("OR %.2f", exp(estimate))),
+  pick(part2_rows(part2), part2_rows(part2_trump_ref)) |>
+    mutate(part = "Part 2: amount if approved", effect = sprintf("%+.1f%%", 100 * (exp(estimate) - 1)))
+) |>
+  select(part, row, estimate, std.error, p.value, effect)
+
+knitr::kable(margin_table, digits = 3)
+```
